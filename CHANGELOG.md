@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-07
+
+### Fixed
+- **打包遗漏**：`prompts/registry.json` 未被 package-data 收录，导致安装版 `ott eval` 报「registry 为空」。现同时打包 `prompts/*.md` 与 `prompts/*.json`。
+- **安装版自检误报**：`ott eval` 原把「仓库级文档/skill 检查」当失败；现已识别安装模式并明确标注「跳过」，不再把不适用说成不合规。
+
+### Added
+- 回归测试：断言 `prompts/registry.json` 随包发布（防止再次漏打）。
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

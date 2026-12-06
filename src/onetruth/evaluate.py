@@ -36,6 +36,11 @@ class Result:
     detail: str
 
 
+def in_repository() -> bool:
+    """Docs and skills only exist in a checkout, not in an installed wheel."""
+    return (ROOT / "pyproject.toml").is_file() and (ROOT / "skills").is_dir()
+
+
 def _skills_dir() -> Path:
     for base in (ROOT / "skills", Path.cwd() / "skills"):
         if base.is_dir():
@@ -44,6 +49,8 @@ def _skills_dir() -> Path:
 
 
 def check_docs() -> Result:
+    if not in_repository():
+        return Result("docs", True, "已安装模式：仓库级文档检查跳过")
     missing = [rel for rel in DOCS if not (ROOT / rel).is_file()]
     if missing:
         return Result("docs", False, "缺少：" + ", ".join(missing))
@@ -102,6 +109,8 @@ def check_casegen() -> Result:
 
 
 def check_skills() -> Result:
+    if not in_repository():
+        return Result("skills", True, "已安装模式：skill 目录检查跳过")
     base = _skills_dir()
     files = sorted(base.glob("*/SKILL.md"))
     if not files:

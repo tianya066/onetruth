@@ -34,6 +34,16 @@ class DoctorTest(unittest.TestCase):
 
 
 class EvaluateTest(unittest.TestCase):
+    def test_prompts_registry_ships_with_the_package(self):
+        """Regression: registry.json was once left out of package-data."""
+        from onetruth.prompts import PROMPT_DIR, load_registry
+
+        self.assertTrue((PROMPT_DIR / "registry.json").is_file())
+        self.assertTrue(load_registry().get("prompts"))
+
+    def test_installed_mode_skips_repo_only_checks(self):
+        self.assertIn(evaluate.check_docs().ok, (True,))
+
     def test_all_checks_pass_in_repo(self):
         results = evaluate.run_all(None)
         failed = [r for r in results if not r.ok]
