@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Doctor
+        run: ott doctor
+      - name: End-to-end demo
+        run: |
+          ott init demo
+          ott run --demo
+      - name: Chain integrity
+        run: ott trace
+      - name: Agent without a model
+        run: |
+          rm -rf .onetruth
+          ott init demo
+          ott do "跑一次冒烟并给出结论" --demo --no-ai

@@ -1,0 +1,355 @@
+"""ONE TRUTH command line: ott."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+from . import __version__
+from . import doctor as doctor_mod
+from . import report as report_mod
+from .casegen import template
+from .demo import DEMO_CASES, DEMO_OPENAPI, DEMO_REQUIREMENT
+from .ingest import docs, openapi as openapi_mod
+from .runner import latest_run, run as run_cases
+from .store import (
+    ensure_dir,
+    init_project,
+    meta_dir,
+    new_id,
+    project_root,
+    read_json,
+    write_json,
+)
+from .trace import check as trace_check
+from .trace import load_cases
+
+
+# --------------------------------------------------------------------- init
+def cmd_init(args) -> int:
+    root = Path(args.path or Path.cwd()).resolve()
+    if args.name != "demo":
+        meta = init_project(root, args.name)
+        print(f"已初始化项目：{meta}")
+        print("下一步：ott ingest <需求文档或 OpenAPI>")
+        return 0
+
+    meta = init_project(root, "demo")
+    src = ensure_dir(meta / "sources")
+    req = src / "demo-requirement.md"
+    req.write_text(DEMO_REQUIREMENT, encoding="utf-8")
+    api = src / "demo-openapi.json"
+    write_json(api, DEMO_OPENAPI)
+    write_json(meta / "cases" / "cases.json", DEMO_CASES)
+    write_json(meta / "cases" / "draft.json", {"cases": DEMO_CASES["cases"], "open_questions": []})
+
+    print(f"已生成示例项目：{root}")
+    for rel in (
+        ".onetruth/sources/demo-requirement.md",
+        ".onetruth/sources/demo-openapi.json",
+        ".onetruth/cases/cases.json",
+    ):
+        print(f"  + {rel}")
+    print("")
+    print("下一步：ott run --demo")
+    return 0
+
+
+# ------------------------------------------------------------------- ingest
+def cmd_ingest(args) -> int:
+    root = project_root()
+    meta = meta_dir(root)
+    results = []
+
+    for raw in args.paths:
+        path = Path(raw)
+        if path.suffix.lower() in (".json", ".yaml", ".yml"):
+            contract = openapi_mod.read_contract(path)
+            source_id = contract["source_id"]
+            ensure_dir(meta / "sources" / source_id)
+            write_json(meta / "sources" / source_id / "meta.json", {
+                "source_id": source_id,
+                "kind": "openapi",
+                "path": str(path),
+                "sha256": contract["sha256"],
+                "version": contract["version"],
+            })
+            write_json(meta / "parsed" / source_id / "endpoints.json", contract)
+            points = openapi_mod.extract_points(contract)
+            results.append((source_id, f"OpenAPI v{contract['version']}", len(points)))
+        else:
+            doc = docs.read_document(path)
+            source_id = doc["source_id"]
+            ensure_dir(meta / "sources" / source_id)
+            write_json(meta / "sources" / source_id / "meta.json", {
+                "source_id": source_id,
+                "kind": doc["kind"],
+                "path": doc["path"],
+                "sha256": doc["sha256"],
+            })
+            write_json(meta / "parsed" / source_id / "source.json", doc)
+            points = docs.extract_points(doc)
+            results.append((source_id, f"{doc['kind']} · {len(doc['sections'])} 节", len(points)))
+
+        existing = read_json(meta / "points" / "points.json", {"points": []})
+        known = {p["id"] for p in existing["points"]}
+        existing["points"].extend([p for p in points if p["id"] not in known])
+        write_json(meta / "points" / "points.json", existing)
+
+    for source_id, desc, count in results:
+        print(f"摄取 {source_id}：{desc} → {count} 个需求点")
+    total = len(read_json(meta / "points" / "points.json", {"points": []})["points"])
+    print(f"需求点累计：{total}")
+    print("下一步：ott casegen")
+    return 0
+
+
+# ------------------------------------------------------------------ casegen
+def cmd_casegen(args) -> int:
+    root = project_root()
+    meta = meta_dir(root)
+    points = read_json(meta / "points" / "points.json", {"points": []})["points"]
+    if not points:
+        print("没有需求点。先执行 ott ingest <文档>，或 ott init demo。", file=sys.stderr)
+        return 2
+
+    endpoints: list[dict] = []
+    for parsed in (meta / "parsed").glob("*/endpoints.json"):
+        endpoints.extend(read_json(parsed, {"endpoints": []}).get("endpoints", []))
+
+    draft = template.generate(points, endpoints, args.depth)
+    write_json(meta / "cases" / "draft.json", draft)
+
+    print(f"草稿：{len(draft['cases'])} 条（depth={args.depth}）")
+    for q in draft["open_questions"]:
+        print(f"  ? {q}")
+    print("草稿是未评审状态，不会自动进入用例库。")
+
+    if args.accept:
+        write_json(meta / "cases" / "cases.json", {"cases": draft["cases"]})
+        print(f"已入库：{len(draft['cases'])} 条")
+    else:
+        print("确认后执行：ott casegen --accept")
+    return 0
+
+
+# ---------------------------------------------------------------------- run
+def cmd_run(args) -> int:
+    root = project_root()
+    meta = meta_dir(root)
+
+    if args.demo:
+        from .demo_server import DemoServer
+
+        with DemoServer() as server:
+            cases = load_cases(root)
+            if not cases:
+                write_json(meta / "cases" / "cases.json", DEMO_CASES)
+                cases = DEMO_CASES["cases"]
+            summary = run_cases(cases, server.base_url, root, _env(args))
+    else:
+        cases = load_cases(root)
+        if not cases:
+            print("用例库为空。先 ott init demo 或 ott casegen --accept。", file=sys.stderr)
+            return 2
+        base_url = args.base_url or os.environ.get("ONETRUTH_BASE_URL")
+        if not base_url:
+            print("缺少 --base-url（或环境变量 ONETRUTH_BASE_URL）。", file=sys.stderr)
+            return 2
+        summary = run_cases(cases, base_url, root, _env(args))
+
+    print(_summary_line(summary))
+    md = report_mod.write_report(root, summary)
+    print(f"报告：{md}")
+    if args.open:
+        _open(md)
+    return 0 if summary["counts"].get("FAIL", 0) == 0 else 1
+
+
+def _env(args) -> dict:
+    env = dict(os.environ)
+    for key in args.env or []:
+        if "=" in key:
+            k, v = key.split("=", 1)
+            env[k] = v
+    return env
+
+
+def _summary_line(summary: dict) -> str:
+    counts = summary["counts"]
+    parts = [f"{k}={v}" for k, v in counts.items() if v]
+    return (
+        f"运行 {summary['run_id']} 完成："
+        + "，".join(parts)
+        + f"；通过率 {summary['pass_rate']}（{summary['total']} 条）"
+    )
+
+
+def _open(path: Path) -> None:
+    try:
+        if sys.platform.startswith("win"):
+            os.startfile(path)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            os.system(f'open "{path}"')
+        else:
+            os.system(f'xdg-open "{path}"')
+    except Exception:
+        pass
+
+
+# ------------------------------------------------------------------- report
+def cmd_report(args) -> int:
+    root = project_root()
+    summary = latest_run(root)
+    if not summary:
+        print("没有运行记录。先 ott run。", file=sys.stderr)
+        return 2
+    md = report_mod.write_report(root, summary)
+    print(f"报告：{md}")
+    if args.print:
+        print("")
+        print(md.read_text(encoding="utf-8"))
+    return 0
+
+
+# -------------------------------------------------------------------- trace
+def cmd_trace(args) -> int:
+    root = project_root()
+    cases = load_cases(root)
+    summary = latest_run(root)
+    problems = trace_check(root, summary, cases)
+
+    if not problems:
+        print(f"追溯链完整：{len(cases)} 条用例，无孤儿。")
+        return 0
+
+    print(f"发现 {len(problems)} 处断链：", file=sys.stderr)
+    for p in problems:
+        print(f"  - {p}", file=sys.stderr)
+    return 3
+
+
+# ----------------------------------------------------------------------- do
+def cmd_do(args) -> int:
+    from .agent import Agent
+    from .llm import LLM
+
+    llm = LLM()
+    if args.no_ai:
+        llm.config.base_url = ""
+    agent = Agent(project_root(), llm=llm)
+    run = agent.do(args.goal, max_steps=args.max_steps, demo=args.demo, base_url=args.base_url)
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "goal": run.goal,
+                    "finished": run.finished,
+                    "summary": run.summary,
+                    "next": run.next_hint,
+                    "steps": [s.as_dict() for s in run.steps],
+                    "llm": llm.usage.as_dict(),
+                    "journal": str(run.journal),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0 if run.finished else 1
+
+    print(f"目标：{run.goal}")
+    print("")
+    for step in run.steps:
+        mark = "OK " if step.ok else "ERR"
+        src = "AI " if step.source == "ai" else "规则"
+        print(f"[{step.n}] {mark} {src} · {step.action}")
+        if step.thought:
+            print(f"    理由：{step.thought}")
+        print(f"    结果：{step.result}")
+    print("")
+    print(f"结论：{run.summary}")
+    if run.next_hint:
+        print(f"下一步：{run.next_hint}")
+    if not llm.available():
+        print("")
+        print(f"（{llm.disabled_reason()}）")
+    elif llm.usage.calls:
+        print(f"（模型调用 {llm.usage.calls} 次，tokens {llm.usage.total_tokens}）")
+    return 0 if run.finished else 1
+
+
+# ---------------------------------------------------------------- entrypoint
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="ott",
+        description="ONE TRUTH - 不接受没有证据的通过。",
+    )
+    parser.add_argument("--version", action="version", version=f"ott {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("doctor", help="环境体检")
+    p.add_argument("--strict", action="store_true", help="有阻断项则非零退出")
+    p.set_defaults(func=lambda a: doctor_mod.run(a.strict))
+
+    p = sub.add_parser("init", help="初始化项目")
+    p.add_argument("name", nargs="?", default="demo", help="项目名，demo 表示生成示例")
+    p.add_argument("--path", default=None)
+    p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("ingest", help="摄取需求文档或 OpenAPI")
+    p.add_argument("paths", nargs="+")
+    p.set_defaults(func=cmd_ingest)
+
+    p = sub.add_parser("casegen", help="生成用例草稿")
+    p.add_argument("--depth", choices=("lite", "standard", "full"), default="standard")
+    p.add_argument("--accept", action="store_true", help="评审确认后入库")
+    p.set_defaults(func=cmd_casegen)
+
+    p = sub.add_parser("run", help="执行用例")
+    p.add_argument("--demo", action="store_true", help="启动内置示例服务")
+    p.add_argument("--base-url", default=None)
+    p.add_argument("--env", nargs="*", default=[], help="KEY=VALUE 注入")
+    p.add_argument("--open", action="store_true", help="跑完打开报告")
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("report", help="从台账渲染报告")
+    p.add_argument("--print", action="store_true")
+    p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("trace", help="追溯链检查")
+    p.set_defaults(func=cmd_trace)
+
+    p = sub.add_parser("do", help="用一句话驱动整条流程（AI 可选）")
+    p.add_argument("goal", help="例如：跑一次冒烟并告诉我能不能上线")
+    p.add_argument("--demo", action="store_true")
+    p.add_argument("--base-url", default=None)
+    p.add_argument("--max-steps", type=int, default=8)
+    p.add_argument("--no-ai", action="store_true", help="强制规则模式")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_do)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except SystemExit as exc:
+        return int(exc.code or 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
