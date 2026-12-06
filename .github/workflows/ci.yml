@@ -29,8 +29,14 @@ jobs:
       - name: Unit tests
         run: python -m unittest discover -s tests -v
 
+      - name: Self-eval (docs / prompts / casegen / skills)
+        run: ott eval
+
       - name: Doctor always runs
-        run: ott doctor
+        run: |
+          ott doctor
+          ott doctor --json > /tmp/doctor.json
+          python -c "import json;d=json.load(open('/tmp/doctor.json'));assert 'checks' in d and d['checks']"
 
       - name: End-to-end demo
         # The demo ships with known defects, so failures are the subject, not a build error.
@@ -77,3 +83,48 @@ jobs:
           rm -rf .onetruth
           ott init demo
           ott do "跑一次冒烟并给出结论" --demo --no-ai
+
+      - name: Status is readable
+        run: |
+          ott status
+          ott status --json > /tmp/status.json
+          python -c "import json;d=json.load(open('/tmp/status.json'));assert d['cases']>0"
+
+      - name: MCP surface responds
+        run: |
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"resources/list"}' \
+            '{"jsonrpc":"2.0","id":4,"method":"prompts/list"}' \
+            | python -m onetruth.mcp_server 2>/dev/null > /tmp/mcp.out
+          python - <<'PY'
+          import json
+          lines = [json.loads(l) for l in open("/tmp/mcp.out") if l.strip()]
+          assert len(lines) == 4, f"expected 4 frames, got {len(lines)}"
+          assert lines[0]["result"]["capabilities"].keys() >= {"tools", "resources", "prompts"}
+          assert len(lines[1]["result"]["tools"]) >= 8
+          assert len(lines[2]["result"]["resources"]) >= 3
+          assert len(lines[3]["result"]["prompts"]) >= 3
+          print("mcp surface ok")
+          PY
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t onetruth/ott:ci .
+      - name: Doctor inside the container
+        run: docker run --rm onetruth/ott:ci doctor
+      - name: Full flow inside one container
+        # One container: the demo writes .onetruth/ inside the image's own /work.
+        run: |
+          docker run --rm --entrypoint sh onetruth/ott:ci -c '
+            set -e
+            ott init demo
+            ott run --demo --expect-fail
+            ott trace
+            ott secure --demo
+            ott status
+          '

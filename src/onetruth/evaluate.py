@@ -1,0 +1,171 @@
+"""Self-evaluation: the checks a contributor must not break.
+
+Run with `ott eval`. Exits non-zero when any check fails, so it can be used as a
+gate in CI exactly like tests.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from .casegen import template
+from .prompts import load_registry, prompt_path
+from .store import meta_dir
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = (
+    "README.md",
+    "CHANGELOG.md",
+    "ROADMAP.md",
+    "CONTRIBUTING.md",
+    "docs/PRD.md",
+    "docs/ADR.md",
+    "docs/DATA_MODEL.md",
+    "docs/VERSIONING.md",
+    "docs/SECURITY_TESTING.md",
+    "docs/DEPLOYMENT.md",
+)
+
+
+@dataclass
+class Result:
+    name: str
+    ok: bool
+    detail: str
+
+
+def _skills_dir() -> Path:
+    for base in (ROOT / "skills", Path.cwd() / "skills"):
+        if base.is_dir():
+            return base
+    return ROOT / "skills"
+
+
+def check_docs() -> Result:
+    missing = [rel for rel in DOCS if not (ROOT / rel).is_file()]
+    if missing:
+        return Result("docs", False, "缺少：" + ", ".join(missing))
+    return Result("docs", True, f"{len(DOCS)} 份文档齐全")
+
+
+def check_prompts() -> Result:
+    registry = load_registry()
+    entries = registry.get("prompts") or []
+    if not entries:
+        return Result("prompts", False, "registry 为空")
+    problems: list[str] = []
+    for entry in entries:
+        pid = entry.get("id", "<unnamed>")
+        version = entry.get("version")
+        if not version:
+            problems.append(f"{pid} 缺少 version")
+        path = prompt_path(pid, version)
+        if path is None:
+            problems.append(f"{pid} v{version} 找不到文件")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if len(text.strip()) < 40:
+            problems.append(f"{pid} 内容过短")
+        if "硬规则" not in text and "护栏" not in text:
+            problems.append(f"{pid} 缺少硬规则/护栏段落")
+        if not entry.get("output") or entry["output"] != "json":
+            problems.append(f"{pid} 未声明 output=json")
+    if problems:
+        return Result("prompts", False, "；".join(problems))
+    return Result("prompts", True, f"{len(entries)} 个提示词通过结构检查")
+
+
+def check_casegen() -> Result:
+    points = [
+        {"id": "REQ-01", "title": "创建资源", "type": "functional", "anchor": {"line": 1}},
+        {"id": "REQ-02", "title": "越界参数应拒绝", "type": "boundary", "anchor": {"line": 2}},
+        {"id": "REQ-03", "title": "无权限时应拒绝", "type": "permission", "anchor": {"line": 3}},
+    ]
+    draft = template.generate(points, [], "standard")
+    problems = []
+    if not draft["cases"]:
+        problems.append("没有生成任何用例")
+    for case in draft["cases"]:
+        if not case.get("source_point"):
+            problems.append(f"{case['id']} 缺 source_point")
+        if not case.get("assertions"):
+            problems.append(f"{case['id']} 缺断言")
+        if case.get("write") and not case.get("readback"):
+            problems.append(f"{case['id']} 写操作缺 readback")
+        if case.get("needs_review") is not True:
+            problems.append(f"{case['id']} 未标记 needs_review")
+    if problems:
+        return Result("casegen", False, "；".join(problems[:5]))
+    return Result("casegen", True, f"{len(draft['cases'])} 条用例满足不变式")
+
+
+def check_skills() -> Result:
+    base = _skills_dir()
+    files = sorted(base.glob("*/SKILL.md"))
+    if not files:
+        return Result("skills", False, "没有找到任何 SKILL.md")
+    problems = []
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith("---"):
+            problems.append(f"{path.parent.name} 缺 frontmatter")
+        for required in ("name:", "description:"):
+            if required not in text.split("---")[1] if text.startswith("---") else True:
+                problems.append(f"{path.parent.name} 缺 {required}")
+        if "护栏" not in text:
+            problems.append(f"{path.parent.name} 缺护栏段落")
+    if problems:
+        return Result("skills", False, "；".join(problems[:5]))
+    return Result("skills", True, f"{len(files)} 个 skill 结构完整")
+
+
+def check_prompt_guards() -> Result:
+    """AI-facing prompts must forbid inventing rules and claiming verdicts."""
+    banned_ok = ("禁止", "不许", "不得")
+    triage = prompt_path("triage", "1")
+    planner = prompt_path("agent_plan", "1")
+    problems = []
+    for name, path, must_warn in (
+        ("triage", triage, "PASS"),
+        ("agent_plan", planner, "通过"),
+    ):
+        if path is None:
+            problems.append(f"{name} 文件缺失")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if not any(word in text for word in banned_ok):
+            problems.append(f"{name} 没有禁止性约束")
+        if must_warn not in text:
+            problems.append(f"{name} 未提及不得判定 {must_warn}")
+    if problems:
+        return Result("guards", False, "；".join(problems))
+    return Result("guards", True, "提示词包含判定禁令")
+
+
+def check_project_state(root: Path | None = None) -> Result:
+    if root is None:
+        return Result("state", True, "未在项目内，跳过")
+    meta = meta_dir(root)
+    if not meta.is_dir():
+        return Result("state", True, "项目尚未初始化，跳过")
+    cases = meta / "cases" / "cases.json"
+    if not cases.is_file():
+        return Result("state", True, "尚无用例，跳过")
+    data = json.loads(cases.read_text(encoding="utf-8"))
+    missing = [c["id"] for c in data.get("cases", []) if not c.get("source_point")]
+    if missing:
+        return Result("state", False, "无用例来源：" + ", ".join(missing[:5]))
+    return Result("state", True, f"{len(data.get('cases', []))} 条用例均有来源")
+
+
+def run_all(root: Path | None = None) -> list[Result]:
+    return [
+        check_docs(),
+        check_prompts(),
+        check_casegen(),
+        check_skills(),
+        check_prompt_guards(),
+        check_project_state(root),
+    ]

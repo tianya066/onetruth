@@ -329,6 +329,47 @@ def cmd_secure(args) -> int:
     return 0
 
 
+# ------------------------------------------------------------------- status
+def cmd_status(args) -> int:
+    from . import status as status_mod
+    from .store import find_project
+
+    root = find_project()
+    if root is None:
+        print("当前目录不在 OTT 项目内。先执行 ott init demo。", file=sys.stderr)
+        return 2
+    state = status_mod.gather(root)
+    print(status_mod.as_json(state) if args.json else status_mod.render(state))
+    return 0
+
+
+# --------------------------------------------------------------------- eval
+def cmd_eval(args) -> int:
+    import json as _json
+
+    from . import evaluate
+    from .store import find_project
+
+    root = find_project()
+    results = evaluate.run_all(root)
+    failed = [r for r in results if not r.ok]
+
+    if args.json:
+        print(_json.dumps(
+            [{"name": r.name, "ok": r.ok, "detail": r.detail} for r in results],
+            ensure_ascii=False,
+            indent=2,
+        ))
+    else:
+        print("ONE TRUTH · 自检")
+        print("")
+        for r in results:
+            print(f"  {'OK ' if r.ok else 'FAIL'} {r.name}: {r.detail}")
+        print("")
+        print(f"结论：{len(results) - len(failed)}/{len(results)} 通过")
+    return 0 if not failed else 3
+
+
 # ---------------------------------------------------------------- entrypoint
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -340,7 +381,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("doctor", help="环境体检")
     p.add_argument("--strict", action="store_true", help="有阻断项则非零退出")
-    p.set_defaults(func=lambda a: doctor_mod.run(a.strict))
+    p.add_argument("--json", action="store_true", help="机器可读输出")
+    p.set_defaults(func=lambda a: doctor_mod.run(a.strict, a.json))
 
     p = sub.add_parser("init", help="初始化项目")
     p.add_argument("name", nargs="?", default="demo", help="项目名，demo 表示生成示例")
@@ -395,6 +437,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="达到该严重度时非零退出（CI 用）",
     )
     p.set_defaults(func=cmd_secure)
+
+    p = sub.add_parser("status", help="一屏看项目状态")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("eval", help="自检：文档/提示词/用例不变式/skill 结构")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_eval)
 
     return parser
 

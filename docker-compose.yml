@@ -1,0 +1,24 @@
+services:
+  ott:
+    build: .
+    image: onetruth/ott:0.3.0
+    working_dir: /work
+    volumes:
+      # Project state (.onetruth/) lives on the host so evidence survives the container.
+      - ./:/work
+    environment:
+      # Leave unset to run in manual mode; point at any OpenAI-compatible endpoint to enable AI.
+      - ONETRUTH_LLM_BASE_URL=${ONETRUTH_LLM_BASE_URL:-}
+      - ONETRUTH_LLM_MODEL=${ONETRUTH_LLM_MODEL:-gpt-4o-mini}
+    # The demo service runs inside this container; nothing listens on the host.
+    command: ["run", "--demo", "--expect-fail"]
+
+  # One-shot profile: `docker compose --profile scan up ott-scan`
+  ott-scan:
+    profiles: ["scan"]
+    build: .
+    image: onetruth/ott:0.3.0
+    working_dir: /work
+    volumes:
+      - ./:/work
+    command: ["secure", "--demo"]

@@ -5,6 +5,25 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
+### Added
+- `ott doctor --json`：机器可读体检，供 CI 与脚本消费。
+- 体检项按**当前平台**给出安装命令（winget / brew / apt），并说明缺该工具会影响哪些端。
+- `ott status [--json]`：一屏看来源数、需求点、用例、最近运行七态、最近安全扫描、追溯链状态。
+- `ott eval`：自检文档齐全性、提示词结构、用例不变式、skill 结构、提示词判定禁令、项目状态。
+- MCP **resources**：`ott://status`、`ott://report/latest`、`ott://security/latest`。
+- MCP **prompts**：`ott_smoke`、`ott_casegen_review`、`ott_triage_failure`；工具调用增加 `structuredContent`。
+- 部署资产：`Dockerfile`（多阶段、非 root）、`docker-compose.yml`（含 scan profile）、`Makefile`、
+  `.devcontainer`、`scripts/install.sh`、`scripts/install.ps1`。
+- `docs/DEPLOYMENT.md`：三条安装路径、缺工具对照表、Docker / CI 用法、常见问题。
+- 测试：新增 12 条（体检 JSON、安装命令、自检、状态、MCP 表面），合计 39 条。
+
+### Changed
+- `prompts/agent_plan.md` 增加显式禁令（禁止声称判定结论、禁止编造需求、禁止跳过门禁、同动作最多两次）。
+- 提示词纳入 `prompts/registry.json` 版本登记，`ott eval` 会校验「有版本 / output=json / 含硬规则」。
+- CI 增加自检、doctor JSON、status、MCP 表面断言，以及独立的 Docker 构建与容器内运行任务。
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

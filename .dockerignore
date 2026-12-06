@@ -1,0 +1,13 @@
+.git
+.github
+.onetruth
+dist
+build
+*.egg-info
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+docs
+skills
+tests

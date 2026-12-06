@@ -252,6 +252,108 @@ HANDLERS = {
     "ott_secure": _tool_secure,
 }
 
+RESOURCES = [
+    {
+        "uri": "ott://status",
+        "name": "项目状态",
+        "description": "来源数、用例数、最近运行与安全扫描、追溯链状态",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "ott://report/latest",
+        "name": "最新测试报告",
+        "description": "最近一次运行的七态报告（Markdown）",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "ott://security/latest",
+        "name": "最新安全报告",
+        "description": "最近一次安全扫描结果（Markdown）",
+        "mimeType": "text/markdown",
+    },
+]
+
+PROMPTS = [
+    {
+        "name": "ott_smoke",
+        "description": "跑一次冒烟并按七态解释结果，不合并状态、不宣称全部通过",
+        "arguments": [],
+    },
+    {
+        "name": "ott_casegen_review",
+        "description": "评审用例草稿：断言可观察性、写操作回读与清理、阻塞型待确认项",
+        "arguments": [
+            {"name": "draft_path", "description": "草稿文件路径", "required": True},
+        ],
+    },
+    {
+        "name": "ott_triage_failure",
+        "description": "基于证据给根因候选与下一步，不输出判定",
+        "arguments": [
+            {"name": "run_id", "description": "运行号，留空表示最近一次", "required": False},
+        ],
+    },
+]
+
+
+def _read_resource(uri: str) -> dict:
+    from .report import render as render_report
+    from .security.scanner import render as render_security
+    from .status import as_json as status_json
+    from .status import gather
+
+    root = _root()
+    if uri == "ott://status":
+        return {"uri": uri, "mimeType": "application/json", "text": status_json(gather(root))}
+    if uri == "ott://report/latest":
+        summary = latest_run(root)
+        if not summary:
+            raise RuntimeError("还没有运行记录，先执行 ott_run")
+        return {"uri": uri, "mimeType": "text/markdown", "text": render_report(summary)}
+    if uri == "ott://security/latest":
+        runs = sorted((root / ".onetruth" / "runs").glob("*/security.json"))
+        if not runs:
+            raise RuntimeError("还没有安全扫描记录，先执行 ott_secure")
+        data = json.loads(runs[-1].read_text(encoding="utf-8"))
+        return {"uri": uri, "mimeType": "text/markdown", "text": render_security(data)}
+    raise RuntimeError(f"未知资源：{uri}")
+
+
+def _prompt_text(name: str, args: dict) -> dict:
+    if name == "ott_smoke":
+        body = (
+            "请运行 `ott status` 与 `ott run`（或 `ott run --demo`），然后：\n"
+            "1) 用七态列出结果，不要合并状态；\n"
+            "2) 对每条 FAIL 指出期望与实际；\n"
+            "3) 说明 BLOCKED / NOT_RUN 的具体原因；\n"
+            "4) 不要使用「全部通过」「验证完成」这类表述。"
+        )
+    elif name == "ott_casegen_review":
+        path = args.get("draft_path") or ".onetruth/cases/draft.json"
+        body = (
+            f"阅读 {path}，逐条评审：\n"
+            "1) 断言是否为可观察事实（业务码/状态/回读），否则标出；\n"
+            "2) write=true 的用例是否有 readback 与 cleanup，没有的列出来；\n"
+            "3) open_questions 里 blocking=true 的必须先问人；\n"
+            "4) 不要替作者补业务规则。"
+        )
+    elif name == "ott_triage_failure":
+        run_id = args.get("run_id") or "最近一次"
+        body = (
+            f"对 {run_id} 的失败执行 `ott triage`，然后：\n"
+            "1) 按 product_defect / env_issue / data_issue / test_defect / flaky / unknown 分类；\n"
+            "2) 每条给证据引用，没有证据的猜测不要写；\n"
+            "3) 不要输出 PASS/FAIL 结论。"
+        )
+    else:
+        raise RuntimeError(f"未知 prompt：{name}")
+
+    description = next((p["description"] for p in PROMPTS if p["name"] == name), "")
+    return {
+        "description": description,
+        "messages": [{"role": "user", "content": {"type": "text", "text": body}}],
+    }
+
 
 def _send(obj: dict) -> None:
     sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
@@ -272,7 +374,7 @@ def handle(request: dict) -> dict | None:
             "id": rid,
             "result": {
                 "protocolVersion": "2024-11-05",
-                "capabilities": {"tools": {}},
+                "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
                 "serverInfo": {"name": "onetruth", "version": __version__},
             },
         }
@@ -298,8 +400,33 @@ def handle(request: dict) -> dict | None:
         return {
             "jsonrpc": "2.0",
             "id": rid,
-            "result": {"isError": False, "content": [{"type": "text", "text": text}]},
+            "result": {
+                "isError": False,
+                "content": [{"type": "text", "text": text}],
+                "structuredContent": {"ok": True, "tool": name, "text": text},
+            },
         }
+    if method == "resources/list":
+        return {"jsonrpc": "2.0", "id": rid, "result": {"resources": RESOURCES}}
+    if method == "resources/read":
+        uri = (request.get("params") or {}).get("uri")
+        try:
+            contents = _read_resource(uri)
+        except Exception as exc:  # noqa: BLE001
+            return _error(rid, -32002, str(exc))
+        return {"jsonrpc": "2.0", "id": rid, "result": {"contents": [contents]}}
+    if method == "prompts/list":
+        return {"jsonrpc": "2.0", "id": rid, "result": {"prompts": PROMPTS}}
+    if method == "prompts/get":
+        params = request.get("params") or {}
+        try:
+            return {
+                "jsonrpc": "2.0",
+                "id": rid,
+                "result": _prompt_text(params.get("name"), params.get("arguments") or {}),
+            }
+        except Exception as exc:  # noqa: BLE001
+            return _error(rid, -32602, str(exc))
     return _error(rid, -32601, f"unknown method: {method}")
 
 

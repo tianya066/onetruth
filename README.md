@@ -76,6 +76,8 @@ ott do "跑一次冒烟并给我结论" --demo
 | `ott trace` | 断链检查（三类孤儿报错退出） |
 | `ott do "<目标>"` | **测试 agent**：自己决定 ingest / casegen / run / triage / report |
 | `ott secure` | **安全测试**（非破坏性，必须声明授权范围） |
+| `ott status [--json]` | 一屏看项目状态：来源、用例、最近运行、安全扫描、追溯链 |
+| `ott eval` | 自检：文档 / 提示词 / 用例不变式 / skill 结构 |
 
 每个命令在 `--help` 里都能看到，且都有等价的手工路径——**向导是入口，不是魔法**。
 
@@ -107,6 +109,7 @@ ott-mcp        # stdio server
 ```
 
 暴露 8 个工具：`ott_doctor` `ott_ingest` `ott_casegen` `ott_run` `ott_triage` `ott_report` `ott_trace` `ott_do`。
+另有 3 个资源（`ott://status`、`ott://report/latest`、`ott://security/latest`）与 3 个提示模板（冒烟 / 草稿评审 / 失败归因）。
 
 Claude Desktop / Claude Code / Codex / Cursor 等配置示例：
 
@@ -174,6 +177,17 @@ docs/             PRD / ADR / 数据模型 / 版本策略
 ## 路线图
 
 见 [ROADMAP.md](ROADMAP.md)。下一步：Web/H5、小程序、Android 适配器，以及「只跑该跑的那部分」的影响分析。
+
+## 安装与部署
+
+```bash
+pip install git+https://github.com/tianya066/onetruth.git   # 最快
+docker build -t onetruth/ott .                             # 不装 Python
+docker run --rm -v "$PWD:/work" onetruth/ott doctor
+```
+
+缺什么工具，`ott doctor` 会给出**当前平台**的安装命令（winget / brew / apt）。
+完整说明见 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 
 ## 贡献
 

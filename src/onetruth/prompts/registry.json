@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "prompts": [
+    {
+      "id": "agent_plan",
+      "version": "1",
+      "tier": "smart",
+      "output": "json",
+      "inputs": ["goal", "state", "completed_actions"],
+      "guardrails": ["single_action", "never_claim_pass", "ask_when_missing_input"],
+      "owner": "onetruth"
+    },
+    {
+      "id": "triage",
+      "version": "1",
+      "tier": "smart",
+      "output": "json",
+      "inputs": ["failed_cases", "evidence", "history"],
+      "guardrails": ["no_verdict", "evidence_refs_required", "unknown_is_allowed"],
+      "owner": "onetruth"
+    }
+  ]
+}

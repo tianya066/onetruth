@@ -1,0 +1,17 @@
+{
+  "name": "ONE TRUTH (OTT)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "python -m pip install -e . && ott doctor",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "charliermarsh.ruff"],
+      "settings": {
+        "python.testing.unittestEnabled": true,
+        "python.testing.unittestArgs": ["-v", "-s", "tests", "-p", "test_*.py"]
+      }
+    }
+  },
+  "remoteEnv": {
+    "PYTHONIOENCODING": "utf-8"
+  }
+}
