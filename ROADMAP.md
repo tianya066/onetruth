@@ -1,0 +1,44 @@
+# ROADMAP
+
+## 原则
+
+每个版本只加一件事，且必须可验收。宁可窄而实，不要宽而空。
+
+## v0.1 · 骨架与真值（已完成）
+
+- 七态判定、证据链、报告从台账渲染、断链检查、agent（规则 + AI）、MCP、4 个 skill。
+
+## v0.2 · 多端
+
+- Web / H5：Playwright 适配器，trace 作为黄金证据。
+- 微信小程序：`miniprogram-automator`（9420），前置检查进 doctor。
+- Android：Appium / uiautomator2，真机 logcat 进证据。
+- 统一 Locator DSL：`testid → role+name → text → css/xpath → 视觉`，**写操作禁止降级到坐标**。
+- 验收：同一份用例改 `target` 即可在 Web 与 H5 跑通。
+
+## v0.3 · 只跑该跑的
+
+- 文档改版 → 条款级 diff → 受影响用例标 `stale` → 最小回归集。
+- flaky 识别：同用例结果不一致 → 标 `FLAKY` 隔离，不进通过率分母。
+- 失败三分：product / env / data / test / flaky / unknown。
+
+## v0.4 · 契约回归
+
+- 必填、枚举、类型、错误码变化 → 自动生成四类用例。
+- 契约漂移单列为 `contract_drift`，不混进业务缺陷。
+- 契约超过 N 天未刷新 → 写操作用例强制拦截。
+
+## v0.5 · 质量面扩展
+
+- 性能（k6）结果进同一台账。
+- 可访问性（axe-core）作为独立断言类型。
+- 安全被动扫描作为可选适配器。
+
+## v0.6 · 团队
+
+- Postgres 存储、并发调度、权限、审计日志、报告分享链接、Allure 兼容导出。
+
+## 长期
+
+- 插件市场雏形：适配器与断言包可独立发布。
+- 与 IDE / AI 客户端深度集成（MCP 已就位）。

@@ -1,59 +1,165 @@
 # ONE TRUTH · OTT
 
-**No pass without proof.**
-一个开源、自托管、项目无关的**可审计测试平台**：需求/接口文档 → 用例 → 执行 → 七态判定 → 证据 → 报告 → 上线建议。
+**不接受没有证据的通过。** · *No pass without proof.*
 
-> 当前版本 **v0.1.0（骨架）**：已跑通「文档摄取 → 用例草稿 → 执行 → 七态报告」最小闭环。
-> 多端适配（Web/H5/小程序/APP）、AI 生成、上线建议在路线图中。
+一个开源、自托管、项目无关的**可审计测试平台 + 测试 agent**：
+把「需求/接口文档 → 用例 → 执行 → 七态判定 → 证据 → 报告 → 上线建议」做成一条有门禁、可追溯的流水线。
+
+[![ci](https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg)](https://github.com/tianya066/onetruth/actions/workflows/ci.yml)
+[![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+---
 
 ## 三条命令
 
 ```bash
 pip install -e .
-ott doctor
 ott init demo
-ott run --demo
+ott do "跑一次冒烟并给我结论" --demo
 ```
 
-`ott run --demo` 会启动一个内置示例服务（带 3 个已知缺陷），跑完后在 `.onetruth/runs/<run-id>/report.md` 生成报告。
+内置示例服务故意带 **3 个已知缺陷**，所以你会看到一份「有红有黄」的真实报告，而不是一片假绿：
 
-## 它解决什么
+```
+[1] OK  规则 · run       运行完成：PASS=3，FAIL=1，BLOCKED=1，NOT_RUN=1，OBSERVATION=1；通过率 60.0%
+[2] OK  规则 · triage    规则归因 1 条 → triage-xxx.json
+[3] OK  规则 · report    报告已生成
+[4] OK  规则 · finish    流程完成：已执行并出具报告，结论以台账为准。
+```
 
-| 常见问题 | OTT 的做法 |
+**没有模型也能跑完。** 配了模型，agent 会自己决定下一步、给出更细的根因。
+
+---
+
+## 为什么要有它
+
+大多数测试工具止步于「跑完了，绿了」。真正让人加班的是这四件事：
+
+| 你遇到的 | OTT 的做法 |
 |---|---|
-| 跳过被算成通过 | 七态判定：`PASS / FAIL / BLOCKED / NOT_RUN / OBSERVATION / NON_DEFECT / KNOWN_GAP` |
-| HTTP 200 就算成功 | 断言必须含业务码 / 状态推进 / 回读 |
-| 报告数字对不上 | 报告从台账渲染，可逐条回算 |
+| 跳过被算成通过 | 七态判定，`BLOCKED / NOT_RUN` 不进通过率分母 |
+| HTTP 200 就算成功 | 断言必须含业务码、状态推进、回读 |
+| 报告数字对不上 | 报告从台账渲染，每个数字可逐条回算 |
 | 缺陷找不到出处 | 每条用例带 `anchor`，可回到原文第几节第几行 |
-| 文档改版后不知道跑什么 | 受影响用例标 `stale`，只跑最小回归集 |
+| AI 说「已通过」但没证据 | **agent 不能写判定**，判定由断言与证据产生 |
+| 文档改版后不知道跑什么 | 受影响用例标 `stale`，只跑最小回归集（v0.3） |
+
+---
+
+## 七态判定
+
+| 状态 | 含义 | 计入通过率分母 |
+|---|---|---|
+| `PASS` | 有真实断言且本次通过 | ✅ |
+| `FAIL` | 断言失败 | ✅ |
+| `OBSERVATION` | 可复现，但业务口径未裁决 | ✅（单列） |
+| `BLOCKED` | 前置数据/权限/环境/授权不满足 | ❌ |
+| `NOT_RUN` | 显式跳过，**不等于缺陷已修** | ❌ |
+| `NON_DEFECT` | 经裁决确认是预期行为 | ❌ |
+| `KNOWN_GAP` | 已登记的已知缺口 | ❌ |
+
+全域跳过时通过率显示 **`N/A`**，不是 0%，也不是 100%。
+
+---
 
 ## 命令
 
 | 命令 | 作用 |
 |---|---|
-| `ott doctor` | 环境体检（可用 / 降级 / 阻断） |
-| `ott init demo` | 初始化示例项目 |
-| `ott ingest <path>` | 摄取需求文档（md/txt/docx）或 OpenAPI（json） |
-| `ott casegen` | 从需求点生成用例草稿（无 AI 也可用） |
-| `ott run` | 执行用例，产出七态结果与证据 |
-| `ott report` | 从台账渲染报告 |
-| `ott trace` | 断链检查（无用例的结果 / 无证据的 PASS） |
+| `ott doctor` | 环境体检：可用 / 降级可用 / 阻断，并说明影响哪些端 |
+| `ott init demo` | 初始化带已知缺陷的示例项目 |
+| `ott ingest <path>` | 摄取需求（md/txt/docx）或 OpenAPI（json/yaml） |
+| `ott casegen [--depth] [--accept]` | 生成用例草稿；`--accept` 评审后入库 |
+| `ott run [--demo] [--base-url]` | 执行并落证据 |
+| `ott report [--print]` | 从台账渲染报告 |
+| `ott trace` | 断链检查（三类孤儿报错退出） |
+| `ott do "<目标>"` | **测试 agent**：自己决定 ingest / casegen / run / triage / report |
 
-## 目录
+每个命令在 `--help` 里都能看到，且都有等价的手工路径——**向导是入口，不是魔法**。
+
+---
+
+## 接入 AI 客户端
+
+### MCP（任何客户端通用）
+
+```bash
+ott-mcp        # stdio server
+```
+
+暴露 8 个工具：`ott_doctor` `ott_ingest` `ott_casegen` `ott_run` `ott_triage` `ott_report` `ott_trace` `ott_do`。
+
+Claude Desktop / Claude Code / Codex / Cursor 等配置示例：
+
+```json
+{
+  "mcpServers": {
+    "onetruth": { "command": "ott-mcp", "args": [] }
+  }
+}
+```
+
+### Skills（带护栏的提示词）
+
+`skills/` 下有 4 个可直接加载的 skill：
+
+| skill | 触发 |
+|---|---|
+| `ott-onboard` | 「这个项目能不能测」→ 识别端、体检、建议首批用例 |
+| `ott-casegen` | 「根据需求生成用例」→ 草稿 + 待确认项 |
+| `ott-triage` | 「这条为什么失败」→ 根因候选 + 下一步 |
+| `ott-release-advice` | 「能不能发」→ 三选一结论 + 前置条件 |
+
+每个 skill 都写死了护栏：不许编规则、不许绕过门禁、不许把草稿说成已覆盖。
+
+---
+
+## AI 配置（可选）
+
+```bash
+# 本地模型
+ollama pull qwen2.5:7b
+export ONETRUTH_LLM_BASE_URL=http://127.0.0.1:11434/v1
+
+# 或任意 OpenAI 兼容端点
+export ONETRUTH_LLM_BASE_URL=https://api.openai.com/v1
+export ONETRUTH_LLM_API_KEY=sk-...
+export ONETRUTH_LLM_MODEL=gpt-4o-mini
+```
+
+不配置时：`ott doctor` 会显示「AI 未启用：手工模式」，其余功能全部可用。
+
+---
+
+## 项目结构
 
 ```
-src/onetruth/       CLI、摄取、用例、执行、报告
-prompts/            提示词资产（v1，版本化）
-skills/             可复用 skill（qa-casegen 等）
-demo/               中性示例：任务管理 API + 需求文档
-docs/               PRD / ADR / 数据模型 / API 契约
+src/onetruth/
+  cli.py          CLI 入口
+  agent.py        agent 回路（AI 选动作，台账定真值）+ journal
+  llm.py          OpenAI 兼容客户端（无依赖，可关闭）
+  ingest/         文档与 OpenAPI 摄取（带 anchor）
+  casegen/        规则式用例生成（无需模型）
+  runner.py       HTTP 执行 + 七态归类 + 证据落盘
+  report.py       从台账渲染报告
+  trace.py        断链检查
+  demo_server.py  带 3 个已知缺陷的示例服务
+  mcp_server.py   MCP stdio server
+prompts/          提示词资产（版本化）
+skills/           4 个可复用 skill
+docs/             PRD / ADR / 数据模型 / 版本策略
 ```
 
-## 边界
+---
 
-- 不含任何具体公司、行业或真实业务数据；示例一律使用中性领域。
-- 写操作默认拒绝执行，需显式确认。
-- 没有 AI Key 时全部功能可用（手工模式）。
+## 路线图
+
+见 [ROADMAP.md](ROADMAP.md)。下一步：Web/H5、小程序、Android 适配器，以及「只跑该跑的那部分」的影响分析。
+
+## 贡献
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。示例数据请使用中性领域（任务/文章/短链接），不要提交任何真实业务数据。
 
 ## License
 

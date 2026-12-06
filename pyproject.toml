@@ -5,24 +5,38 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "onetruth"
 version = "0.1.0"
-description = "ONE TRUTH - an auditable, project-agnostic test platform. No pass without proof."
+description = "ONE TRUTH - an auditable, project-agnostic test platform and testing agent. No pass without proof."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "ONE TRUTH contributors" }]
-keywords = ["testing", "qa", "audit", "evidence", "pytest", "openapi"]
+keywords = ["testing", "qa", "audit", "evidence", "agent", "mcp", "openapi"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
   "Topic :: Software Development :: Testing",
 ]
 
 [project.scripts]
 ott = "onetruth.cli:main"
+ott-mcp = "onetruth.mcp_server:main"
+
+[project.optional-dependencies]
+yaml = ["pyyaml>=6"]
+
+[project.urls]
+Homepage = "https://github.com/tianya066/onetruth"
+Issues = "https://github.com/tianya066/onetruth/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+onetruth = ["prompts/*.md"]
 
 [tool.ruff]
 line-length = 100

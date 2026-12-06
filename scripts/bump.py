@@ -1,0 +1,82 @@
+"""Bump the version in one command and keep the changelog honest.
+
+Usage:
+    python scripts/bump.py patch|minor|major "short description"
+    python scripts/bump.py 0.2.0 "custom version"
+
+It edits pyproject.toml, moves `[Unreleased]` to the new version in CHANGELOG.md,
+and prints the git commands to run. It never commits or tags by itself.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PYPROJECT = ROOT / "pyproject.toml"
+CHANGELOG = ROOT / "CHANGELOG.md"
+
+
+def current_version() -> str:
+    text = PYPROJECT.read_text(encoding="utf-8")
+    match = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
+    if not match:
+        raise SystemExit("pyproject.toml 里找不到 version")
+    return match.group(1)
+
+
+def bump(version: str, kind: str) -> str:
+    major, minor, patch = (int(x) for x in version.split("."))
+    if kind == "major":
+        return f"{major + 1}.0.0"
+    if kind == "minor":
+        return f"{major}.{minor + 1}.0"
+    if kind == "patch":
+        return f"{major}.{minor}.{patch + 1}"
+    if re.fullmatch(r"\d+\.\d+\.\d+", kind):
+        return kind
+    raise SystemExit(f"无法识别的版本参数：{kind}")
+
+
+def write_version(new: str) -> None:
+    text = PYPROJECT.read_text(encoding="utf-8")
+    text = re.sub(r'^version\s*=\s*"[^"]+"', f'version = "{new}"', text, count=1, flags=re.M)
+    PYPROJECT.write_text(text, encoding="utf-8")
+
+
+def promote_changelog(new: str, note: str) -> None:
+    if not CHANGELOG.is_file():
+        return
+    text = CHANGELOG.read_text(encoding="utf-8")
+    today = date.today().isoformat()
+    text = text.replace("## [Unreleased]", f"## [Unreleased]\n\n## [{new}] - {today}\n\n### Changed\n- {note}", 1)
+    CHANGELOG.write_text(text, encoding="utf-8")
+
+
+def main() -> int:
+    if len(sys.argv) < 3:
+        print(__doc__)
+        return 2
+    kind, note = sys.argv[1], sys.argv[2]
+    old = current_version()
+    new = bump(old, kind)
+    write_version(new)
+    promote_changelog(new, note)
+
+    print(f"版本：{old} -> {new}")
+    print("")
+    print("下一步（手动确认后执行）：")
+    print("  git add -A")
+    print(f'  git commit -m "chore(release): v{new} - {note}"')
+    print(f"  git tag -a v{new} -m \"v{new}\"")
+    print("  git push && git push --tags")
+    print("")
+    print("推送 tag 后，release.yml 会跑测试、打包并发布 Release。")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
