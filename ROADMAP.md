@@ -18,11 +18,12 @@
 
 ## v0.2 · 多端
 
-- Web / H5：Playwright 适配器，trace 作为黄金证据。
+- [x] Web：Playwright 适配器 + Locator 降级链 + 离线 DOM 验证（v0.4）
+- [ ] H5 视口 / 触摸事件专项
 - 微信小程序：`miniprogram-automator`（9420），前置检查进 doctor。
 - Android：Appium / uiautomator2，真机 logcat 进证据。
-- 统一 Locator DSL：`testid → role+name → text → css/xpath → 视觉`，**写操作禁止降级到坐标**。
-- 验收：同一份用例改 `target` 即可在 Web 与 H5 跑通。
+- [x] 统一 Locator DSL：`testid → role+name → text → css → visual → coordinate`，写操作禁止降级到坐标
+- [ ] 验收：同一份用例改 `target` 即可在 Web 与 H5 跑通
 
 ## v0.3 · 只跑该跑的
 

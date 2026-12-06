@@ -370,6 +370,126 @@ def cmd_eval(args) -> int:
     return 0 if not failed else 3
 
 
+# -------------------------------------------------------------------- caps
+def cmd_caps(args) -> int:
+    from .adapters import base as adapter_base
+
+    caps = adapter_base.capabilities()
+    if args.json:
+        print(
+            json.dumps([c.as_dict() for c in caps], ensure_ascii=False, indent=2)
+        )
+        return 0
+    print(adapter_base.render_matrix(caps))
+    return 0
+
+
+# ----------------------------------------------------------------- locator
+def cmd_locator(args) -> int:
+    from .adapters.dom import Dom
+    from .demo_web import DEMO_HTML, LOCATOR_DEMO
+    from .locators import Locator
+    from .locators import resolve as resolve_locator
+
+    dom = Dom(DEMO_HTML)
+    rows = []
+    failed = 0
+    for spec in LOCATOR_DEMO:
+        locator = Locator.from_dict(spec["locate"])
+        result = resolve_locator(locator, dom)
+        expected = spec.get("expect_level")
+        blocked_expected = spec.get("expect_blocked", False)
+
+        if blocked_expected:
+            ok = (not result.ok) and "坐标" in (result.reason or "")
+        elif expected:
+            ok = result.ok and result.level == expected
+        else:
+            ok = not result.ok
+        if not ok:
+            failed += 1
+
+        rows.append(
+            {
+                "id": spec["id"],
+                "title": spec["title"],
+                "ok": ok,
+                "level": result.level,
+                "degraded": result.degraded,
+                "skipped": result.skipped,
+                "reason": result.reason,
+                "expected": expected or ("blocked" if blocked_expected else "not-found"),
+            }
+        )
+
+    if args.json:
+        print(json.dumps({"ok": failed == 0, "rows": rows}, ensure_ascii=False, indent=2))
+        return 0 if failed == 0 else 1
+
+    print("Locator 降级链验证（离线 DOM，无需浏览器）")
+    print("")
+    print("| 用例 | 命中级别 | 降级 | 跳过 | 预期 | 结果 |")
+    print("|---|---|---|---|---|---|")
+    for row in rows:
+        skipped = "→".join(row["skipped"]) or "—"
+        level = row["level"] or "—"
+        print(
+            f"| {row['id']} | {level} | {'是' if row['degraded'] else '否'} | "
+            f"{skipped} | {row['expected']} | {'OK' if row['ok'] else 'FAIL'} |"
+        )
+    print("")
+    print(f"结论：{len(rows) - failed}/{len(rows)} 通过")
+    if failed:
+        for row in rows:
+            if not row["ok"]:
+                print(f"  FAIL {row['id']}：{row['reason'] or '级别不符'}")
+    return 0 if failed == 0 else 1
+
+
+# --------------------------------------------------------------- run web demo
+def cmd_run_web(args) -> int:
+    from .adapters.web import WebAdapter
+    from .demo_web import LOCATOR_DEMO, WebDemoServer
+
+    specs = {spec["id"]: spec for spec in LOCATOR_DEMO}
+    cases = [
+        {
+            "id": spec["id"],
+            "title": spec["title"],
+            "target": "web",
+            "source_point": "REQ-web",
+            "steps": [{"action": "expect_visible", "locate": spec["locate"]}],
+        }
+        for spec in LOCATOR_DEMO
+    ]
+
+    available, reason = WebAdapter.available()
+    with WebDemoServer() as server:
+        if not available:
+            print(f"Web 适配器不可用：{reason}")
+            print("")
+            print("这些用例将记为 NOT_RUN（不是失败）。离线定位链可用：ott locator --demo")
+            return 0
+        results = WebAdapter().run_cases(cases, server.base_url)
+
+    # Negative controls: a case that expects "not found" passes when it is not found.
+    for result in results:
+        spec = specs.get(result["case_id"], {})
+        if spec.get("expect_not_found") and result["verdict"] == "FAIL" and "未命中" in result["reason"]:
+            result["verdict"] = "PASS"
+            result["reason"] = "负向用例：元素按预期未命中"
+        if spec.get("expect_blocked") and result["verdict"] == "BLOCKED":
+            result["reason"] = "负向用例：写操作按规则被拒绝降级"
+
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+        print(f"  [{r['verdict']}] {r['case_id']} {r['title']} — {r['reason']}")
+    print("")
+    print("汇总：" + "，".join(f"{k}={v}" for k, v in counts.items()))
+    return 0 if counts.get("FAIL", 0) == 0 else 1
+
+
 # ---------------------------------------------------------------- entrypoint
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -445,6 +565,19 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("eval", help="自检：文档/提示词/用例不变式/skill 结构")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_eval)
+
+    p = sub.add_parser("caps", help="目标端能力矩阵")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_caps)
+
+    p = sub.add_parser("locator", help="定位器降级链验证（离线，无需浏览器）")
+    p.add_argument("--demo", action="store_true", help="用内置示例页验证")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_locator)
+
+    p = sub.add_parser("web", help="Web 端用例执行（需要 Playwright）")
+    p.add_argument("--demo", action="store_true", help="用内置示例页")
+    p.set_defaults(func=cmd_run_web)
 
     return parser
 

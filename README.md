@@ -78,6 +78,9 @@ ott do "跑一次冒烟并给我结论" --demo
 | `ott secure` | **安全测试**（非破坏性，必须声明授权范围） |
 | `ott status [--json]` | 一屏看项目状态：来源、用例、最近运行、安全扫描、追溯链 |
 | `ott eval` | 自检：文档 / 提示词 / 用例不变式 / skill 结构 |
+| `ott caps [--json]` | 目标端能力矩阵（不可用项必须说明原因） |
+| `ott locator --demo` | 定位降级链验证（离线，不需要浏览器） |
+| `ott web --demo` | Web 端执行（需要 Playwright + 浏览器） |
 
 每个命令在 `--help` 里都能看到，且都有等价的手工路径——**向导是入口，不是魔法**。
 
@@ -97,6 +100,26 @@ ott secure --target "$URL" --scope scope.json --fail-on high   # CI 用
 覆盖 13 项：安全响应头、指纹泄露、CORS 反射、未鉴权访问、无效令牌、IDOR、错误堆栈泄露、
 Cookie 属性、危险方法、反射型 XSS、报错型 SQLi、限流缺失。
 详见 [docs/SECURITY_TESTING.md](docs/SECURITY_TESTING.md)。
+
+## 多端：先证明规则，再证明页面
+
+定位走一条可降级的链，**每一级降级都留痕**：
+
+```
+testid → role+name → text → css → visual → coordinate
+```
+
+两条硬规则：
+
+- 降级必须写进证据（命中哪级、跳过哪些），不许静默自愈。
+- **写操作封顶在 `visual`**：只剩坐标可用时直接 `BLOCKED`——点错按钮不可逆。
+
+```bash
+ott locator --demo     # 离线验证整条链，7/7 通过，无需浏览器
+ott caps               # 哪个端能用、为什么不能用
+```
+
+详细规则与新增端步骤见 [docs/MULTI_TARGET.md](docs/MULTI_TARGET.md)。
 
 ---
 

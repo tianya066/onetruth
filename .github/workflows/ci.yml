@@ -32,6 +32,31 @@ jobs:
       - name: Self-eval (docs / prompts / casegen / skills)
         run: ott eval
 
+      - name: Locator chain works without a browser
+        run: |
+          ott locator --demo
+          ott locator --demo --json > /tmp/locator.json
+          python -c "import json;d=json.load(open('/tmp/locator.json'));assert d['ok'], d"
+
+      - name: Capability matrix is honest
+        run: |
+          ott caps
+          ott caps --json > /tmp/caps.json
+          python - <<'PY'
+          import json
+          caps = {c["target"]: c for c in json.load(open("/tmp/caps.json"))}
+          assert {"api", "web", "db", "perf", "mp-wechat"} <= set(caps)
+          for target, cap in caps.items():
+              if not cap["available"]:
+                  assert cap["reason"], f"{target} 不可用但没给原因"
+          print("caps ok")
+          PY
+
+      - name: Web adapter degrades instead of crashing (no browser in CI)
+        run: |
+          ott web --demo
+          test $? -eq 0
+
       - name: Doctor always runs
         run: |
           ott doctor

@@ -5,6 +5,24 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
+### Added
+- **Locator 降级链**：`testid → role+name → text → css → visual → coordinate`，逐级降级且**必须留痕**（`skipped` 写进结果）。
+- **写操作封顶**：写用例只剩坐标可用时直接 `BLOCKED`，不允许降级到像素点击。
+- **离线 DOM**（`adapters/dom.py`）：不依赖浏览器即可验证整条链；文本匹配优先最内层元素，避免命中聚合祖先。
+- `ott locator --demo [--json]`：用内置示例页验证 7 个定位场景（含「写操作拒绝坐标」）。
+- `ott caps [--json]`：目标端能力矩阵（api / web / db / perf / mp-wechat），不可用项必须给原因。
+- `ott web --demo`：Web 适配器走真实 Playwright；缺浏览器时全部 `NOT_RUN` 并给出安装命令。
+- `WebAdapter`（`adapters/web.py`）与 `adapters/base.py`（能力矩阵 + 渲染）。
+- 内置中性示例页（一个按钮有 testid、一个只有文本、一个只有坐标），用于演示降级链。
+- `docs/MULTI_TARGET.md`：定位链规则、写操作封顶理由、离线验证与真实浏览器分工、新增端的步骤。
+- 测试 13 条（定位链顺序、降级留痕、最内层匹配、XPath 不支持、能力矩阵、缺浏览器 NOT_RUN）。
+
+### Fixed
+- **能力矩阵误报**：原先只检查 `playwright` 包是否可导入，浏览器未下载仍显示「可用」，随后启动直接崩溃。
+  现检查浏览器目录，并在启动失败时返回 `NOT_RUN` 而不是抛异常。
+
 ## [0.3.1] - 2026-12-07
 
 ### Fixed
