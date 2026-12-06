@@ -1,0 +1,63 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # 02:00 Asia/Shanghai
+  workflow_dispatch:
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip build
+          pip install -e .
+
+      - name: Invariants
+        run: python -m unittest discover -s tests -v
+
+      - name: Fresh demo run
+        run: |
+          rm -rf .onetruth
+          ott init demo
+          ott run --demo --expect-fail
+          ott trace
+          ott do "体检并给出结论" --demo --no-ai
+
+      - name: Docs and prompts still referenced
+        run: |
+          python - <<'PY'
+          import pathlib, sys
+          missing = []
+          for rel in ("README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md",
+                      "docs/PRD.md", "docs/ADR.md", "docs/DATA_MODEL.md", "docs/VERSIONING.md"):
+              if not pathlib.Path(rel).is_file():
+                  missing.append(rel)
+          for skill in pathlib.Path("skills").glob("*/SKILL.md"):
+              text = skill.read_text(encoding="utf-8")
+              if "护栏" not in text:
+                  missing.append(f"{skill} 缺少护栏段落")
+          if missing:
+              sys.exit("缺失：" + ", ".join(missing))
+          print("docs and skills ok")
+          PY
+
+      - name: Open an issue when the nightly breaks
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: "nightly health check failed",
+              body: `Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              labels: ["nightly", "bug"],
+            })

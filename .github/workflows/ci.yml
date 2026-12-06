@@ -9,29 +9,55 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Both versions must finish: a cancelled job hides its own result.
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+
       - name: Install
         run: |
           python -m pip install --upgrade pip
           pip install -e .
+
       - name: Unit tests
         run: python -m unittest discover -s tests -v
-      - name: Doctor
+
+      - name: Doctor always runs
         run: ott doctor
+
       - name: End-to-end demo
+        # The demo ships with known defects, so failures are the subject, not a build error.
         run: |
           ott init demo
-          ott run --demo
+          ott run --demo --expect-fail
+
+      - name: Demo produced all seven states
+        run: |
+          python - <<'PY'
+          import glob, json, sys
+          path = sorted(glob.glob(".onetruth/runs/*/summary.json"))[-1]
+          counts = json.load(open(path))["counts"]
+          expected = {"PASS": 3, "FAIL": 1, "BLOCKED": 1, "NOT_RUN": 1, "OBSERVATION": 1}
+          for state, want in expected.items():
+              got = counts.get(state, 0)
+              if got != want:
+                  sys.exit(f"{state}: expected {want}, got {got}")
+          if sum(counts.values()) != 7:
+              sys.exit(f"counts do not add up: {counts}")
+          print("seven states ok:", counts)
+          PY
+
       - name: Chain integrity
         run: ott trace
-      - name: Agent without a model
+
+      - name: Agent works without a model
         run: |
           rm -rf .onetruth
           ott init demo

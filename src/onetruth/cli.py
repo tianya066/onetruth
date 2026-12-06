@@ -167,6 +167,9 @@ def cmd_run(args) -> int:
     print(f"报告：{md}")
     if args.open:
         _open(md)
+    if args.expect_fail:
+        # Demo / CI use: failures are the subject under test, not a build error.
+        return 0
     return 0 if summary["counts"].get("FAIL", 0) == 0 else 1
 
 
@@ -315,6 +318,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--base-url", default=None)
     p.add_argument("--env", nargs="*", default=[], help="KEY=VALUE 注入")
     p.add_argument("--open", action="store_true", help="跑完打开报告")
+    p.add_argument(
+        "--expect-fail",
+        action="store_true",
+        help="用例失败也返回 0（示例/CI 用：失败是被测对象，不是构建错误）",
+    )
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("report", help="从台账渲染报告")
