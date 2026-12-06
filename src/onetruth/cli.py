@@ -286,6 +286,49 @@ def cmd_do(args) -> int:
     return 0 if run.finished else 1
 
 
+# ------------------------------------------------------------------- secure
+def cmd_secure(args) -> int:
+    from .security import demo_server as sec_demo
+    from .security import scanner
+    from .security.scope import ScopeError, load_scope
+
+    root = project_root()
+
+    try:
+        if args.demo:
+            with sec_demo.InsecureDjangoServer() as server:
+                scope = scanner.demo_scope(server.base_url)
+                summary = scanner.scan(server.base_url, scope, root)
+        else:
+            if not args.target:
+                print("缺少 --target（或用 --demo 扫描内置示例服务）。", file=sys.stderr)
+                return 2
+            scope = load_scope(args.scope)
+            summary = scanner.scan(args.target, scope, root)
+    except ScopeError as exc:
+        print(f"拒绝执行：{exc}", file=sys.stderr)
+        return 4
+
+    sev = summary["severity_counts"]
+    print(
+        "安全扫描完成："
+        + "，".join(f"{k}={v}" for k, v in sev.items() if v)
+        + f"；共 {summary['total']} 项"
+    )
+    for finding in sorted(summary["findings"], key=lambda f: f["severity"]):
+        if finding["severity"] in ("critical", "high"):
+            print(f"  [{finding['severity']}] {finding['id']} {finding['title']}")
+
+    md = scanner.write_report(root, summary)
+    print(f"报告：{md}")
+
+    if args.fail_on != "none":
+        threshold = ("critical",) if args.fail_on == "critical" else ("critical", "high")
+        if any(f["state"] == "FAIL" and f["severity"] in threshold for f in summary["findings"]):
+            return 1
+    return 0
+
+
 # ---------------------------------------------------------------- entrypoint
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -340,6 +383,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-ai", action="store_true", help="强制规则模式")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_do)
+
+    p = sub.add_parser("secure", help="安全测试（必须声明授权范围）")
+    p.add_argument("--target", default=None, help="被测地址，例如 http://127.0.0.1:8080")
+    p.add_argument("--scope", default=None, help="授权范围文件（JSON）")
+    p.add_argument("--demo", action="store_true", help="扫描内置的不安全示例服务")
+    p.add_argument(
+        "--fail-on",
+        choices=("none", "critical", "high"),
+        default="none",
+        help="达到该严重度时非零退出（CI 用）",
+    )
+    p.set_defaults(func=cmd_secure)
 
     return parser
 

@@ -224,6 +224,8 @@ class Agent:
                 if problems:
                     return False, f"{len(problems)} 处断链：" + "；".join(problems[:3]), None
                 return True, "追溯链完整。", None
+            if action == "secure":
+                return self._secure(args.get("target"), args.get("scope"), args.get("demo", demo))
             return False, f"未知动作 {action}", None
         except SystemExit as exc:
             return False, f"动作失败：{exc}", None
@@ -355,6 +357,26 @@ class Agent:
             return False, "没有运行记录", None
         md = report_mod.write_report(self.root, summary)
         return True, f"报告已生成：{md}", None
+
+    def _secure(self, target: str | None, scope_path: str | None, demo: bool):
+        from .security import demo_server as sec_demo
+        from .security import scanner
+        from .security.scope import ScopeError, load_scope
+
+        try:
+            if demo:
+                with sec_demo.InsecureDjangoServer() as server:
+                    summary = scanner.scan(server.base_url, scanner.demo_scope(server.base_url), self.root)
+            else:
+                if not target:
+                    return False, "安全测试需要 target 与 scope；未提供则不执行", None
+                summary = scanner.scan(target, load_scope(scope_path), self.root)
+        except ScopeError as exc:
+            return False, f"拒绝执行：{exc}", None
+
+        md = scanner.write_report(self.root, summary)
+        sev = "，".join(f"{k}={v}" for k, v in summary["severity_counts"].items() if v)
+        return True, f"安全扫描完成：{sev}；报告 {md.name}", None
 
     # --------------------------------------------------------------- journal
     def _journal(self, path: Path, step: Step, st: dict) -> None:

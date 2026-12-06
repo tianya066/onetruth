@@ -5,6 +5,20 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
+### Added
+- **安全测试 `ott secure`**：13 项非破坏性检查（响应头、指纹、CORS、未鉴权、无效令牌、IDOR、错误泄露、Cookie、危险方法、反射 XSS、报错 SQLi、限流）。
+- **授权范围门禁**：`authorized` / `targets` 白名单 / `expires` / prod 拒绝主动探测；缺 scope 直接拒绝执行（退出码 4）。
+- **误报控制**：`SEC-AUTH-01` 先用随机路径做 catch-all 基线；IDOR 固定为 `OBSERVATION`，需人工确认对象级授权。
+- **MCP 工具 `ott_secure`** 与 **agent 动作 `secure`**，与 CLI 同受 scope 门禁约束。
+- 内置不安全示例服务（`ott secure --demo`），用于演示检查项而不影响真实目标。
+- `docs/SECURITY_TESTING.md`：授权模型、检查项、结果读法与不覆盖范围。
+- 安全测试用例 13 条（scope 拒绝、检查命中、误报控制、报告生成）。
+
+### Changed
+- 帮助与 README 增加安全章节；`ott secure --fail-on critical|high` 供 CI 使用。
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

@@ -57,6 +57,21 @@ jobs:
       - name: Chain integrity
         run: ott trace
 
+      - name: Security scan proves the checks fire
+        run: |
+          ott secure --demo
+          python - <<'PY'
+          import glob, json, sys
+          path = sorted(glob.glob(".onetruth/runs/*/security.json"))[-1]
+          data = json.load(open(path))
+          sev = data["severity_counts"]
+          if sev.get("critical", 0) < 1:
+              sys.exit(f"demo should expose a critical finding, got {sev}")
+          if data["total"] < 8:
+              sys.exit(f"scanner found too little: {data['total']}")
+          print("security ok:", sev)
+          PY
+
       - name: Agent works without a model
         run: |
           rm -rf .onetruth

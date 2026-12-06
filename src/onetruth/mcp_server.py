@@ -83,6 +83,18 @@ TOOLS = [
             base_url={"type": "string"},
         ),
     },
+    {
+        "name": "ott_secure",
+        "description": (
+            "非破坏性安全测试：响应头、CORS、未鉴权访问、无效令牌、IDOR、错误泄露、"
+            "Cookie 属性、危险方法、反射型注入、限流。必须提供 scope（授权范围）或 demo=true。"
+        ),
+        "inputSchema": _schema(
+            target={"type": "string", "description": "被测地址"},
+            scope={"type": "string", "description": "授权范围 JSON 路径"},
+            demo={"type": "boolean", "description": "扫描内置不安全示例服务"},
+        ),
+    },
 ]
 
 
@@ -201,6 +213,33 @@ def _tool_do(args: dict) -> str:
     return "\n".join(lines)
 
 
+def _tool_secure(args: dict) -> str:
+    from .security import demo_server as sec_demo
+    from .security import scanner
+    from .security.scope import ScopeError, load_scope
+
+    root = _root()
+    try:
+        if args.get("demo"):
+            with sec_demo.InsecureDjangoServer() as server:
+                summary = scanner.scan(server.base_url, scanner.demo_scope(server.base_url), root)
+        else:
+            target = args.get("target")
+            if not target:
+                raise RuntimeError("缺少 target")
+            summary = scanner.scan(target, load_scope(args.get("scope")), root)
+    except ScopeError as exc:
+        raise RuntimeError(f"拒绝执行：{exc}") from exc
+
+    md = scanner.write_report(root, summary)
+    sev = "，".join(f"{k}={v}" for k, v in summary["severity_counts"].items() if v)
+    top = sorted(summary["findings"], key=lambda f: f["severity"])[:5]
+    lines = [f"安全扫描完成：{sev}；共 {summary['total']} 项", f"报告：{md}"]
+    for f in top:
+        lines.append(f"[{f['severity']}] {f['id']} {f['title']} — {f['state']}")
+    return "\n".join(lines)
+
+
 HANDLERS = {
     "ott_doctor": _tool_doctor,
     "ott_ingest": _tool_ingest,
@@ -210,6 +249,7 @@ HANDLERS = {
     "ott_report": _tool_report,
     "ott_trace": _tool_trace,
     "ott_do": _tool_do,
+    "ott_secure": _tool_secure,
 }
 
 

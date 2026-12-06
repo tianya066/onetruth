@@ -1,6 +1,13 @@
 """ONE TRUTH (OTT) - an auditable, project-agnostic test platform."""
 
-__version__ = "0.1.0"
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _distribution_version
+
+try:
+    # Single source of truth: pyproject.toml. Never hardcode a second copy here.
+    __version__ = _distribution_version("onetruth")
+except PackageNotFoundError:  # running from a source tree that was never installed
+    __version__ = "0.0.0+source"
 
 STATES = (
     "PASS",

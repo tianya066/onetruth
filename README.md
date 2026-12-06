@@ -75,8 +75,26 @@ ott do "跑一次冒烟并给我结论" --demo
 | `ott report [--print]` | 从台账渲染报告 |
 | `ott trace` | 断链检查（三类孤儿报错退出） |
 | `ott do "<目标>"` | **测试 agent**：自己决定 ingest / casegen / run / triage / report |
+| `ott secure` | **安全测试**（非破坏性，必须声明授权范围） |
 
 每个命令在 `--help` 里都能看到，且都有等价的手工路径——**向导是入口，不是魔法**。
+
+## 安全测试
+
+功能回归之外补一层基线检查，同样进七态台账与证据链。
+
+```bash
+ott secure --demo                                  # 内置不安全示例，看效果
+ott secure --target https://app.staging.example.com --scope scope.json
+ott secure --target "$URL" --scope scope.json --fail-on high   # CI 用
+```
+
+**没有 `--scope` 就拒绝执行**：`authorized: true`、目标在白名单、未过期，缺一项直接退出。
+探针只做反射与报错特征验证，不发 `DROP`、不写文件、不上传、不压测。
+
+覆盖 13 项：安全响应头、指纹泄露、CORS 反射、未鉴权访问、无效令牌、IDOR、错误堆栈泄露、
+Cookie 属性、危险方法、反射型 XSS、报错型 SQLi、限流缺失。
+详见 [docs/SECURITY_TESTING.md](docs/SECURITY_TESTING.md)。
 
 ---
 

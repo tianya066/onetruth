@@ -8,6 +8,14 @@
 
 - 七态判定、证据链、报告从台账渲染、断链检查、agent（规则 + AI）、MCP、4 个 skill。
 
+## v0.2 · 安全基线（已完成，与多端并行）
+
+- [x] `ott secure`：13 项非破坏性检查。
+- [x] 授权范围门禁：`authorized` / `targets` 白名单 / `expires` / prod 拒绝主动探测。
+- [x] 误报控制：catch-all 基线比对、IDOR 永远为 OBSERVATION。
+- [x] MCP 工具 `ott_secure` 与 agent 动作 `secure` 同受门禁约束。
+- [ ] 业务逻辑漏洞：越权矩阵、状态机绕过（需要专用用例，不在通用扫描内）。
+
 ## v0.2 · 多端
 
 - Web / H5：Playwright 适配器，trace 作为黄金证据。
