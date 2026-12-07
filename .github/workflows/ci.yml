@@ -301,14 +301,17 @@ jobs:
           # Step 1 must capture an id from the API response.
           assert steps[0]["verdict"] == "PASS", steps[0]
           assert "task_id" in steps[0]["captured"], steps[0]
-          # CI has no browser: the web step must BLOCKED with a reason,
-          # and the chain must stop there rather than pretend to continue.
+          # CI has no Playwright at all, so the web step legitimately reports
+          # NOT_RUN (capability missing). Whatever the state, it must explain
+          # itself and must not be reported as PASS.
           web_steps = [s for s in steps if s["target"] == "web"]
           if web_steps:
-              assert web_steps[0]["verdict"] in ("PASS", "BLOCKED"), web_steps[0]
-              if web_steps[0]["verdict"] == "BLOCKED":
-                  assert web_steps[0]["reason"], web_steps[0]
-                  assert d["stopped_early"] is True
+              web = web_steps[0]
+              assert web["verdict"] in ("PASS", "BLOCKED", "NOT_RUN"), web
+              if web["verdict"] != "PASS":
+                  assert web["reason"], web
+                  # The overall chain cannot be PASS when a step did not pass.
+                  assert d["verdict"] != "PASS", d["verdict"]
           print("chain ok:", d["verdict"], "captured:", steps[0]["captured"])
           PY
 
