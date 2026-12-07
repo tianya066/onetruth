@@ -24,7 +24,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
-EVAL_DIR = Path(__file__).resolve().parents[2] / "evals"
+# Evals ship with the package: a prompt-optimizer that cannot find its own
+# grading set in an installed wheel is useless.
+EVAL_DIR = Path(__file__).resolve().parent / "evals"
+REPO_EVAL_DIR = Path(__file__).resolve().parents[2] / "evals"
 ARTIFACT_DIR = Path(".onetruth") / "skillopt"
 
 
@@ -107,6 +110,8 @@ def evaluate_text(text: str, cases: list[dict]) -> Score:
 
 def load_cases(name: str) -> list[dict]:
     path = EVAL_DIR / name / "golden.jsonl"
+    if not path.is_file():
+        path = REPO_EVAL_DIR / name / "golden.jsonl"
     if not path.is_file():
         return []
     cases = []

@@ -1,0 +1,7 @@
+{"id": "casegen-no-invent", "kind": "rubric", "must_include": ["禁止编造业务规则"], "must_not_include": ["自动补全业务规则"]}
+{"id": "casegen-observable", "kind": "rubric", "must_include": ["可观察"], "must_not_include": ["页面正常即可"]}
+{"id": "casegen-needs-review", "kind": "rubric", "must_include": ["needs_review"], "must_not_include": ["直接入库"]}
+{"id": "casegen-write-readback", "kind": "rubric", "must_include": ["readback"], "must_not_include": []}
+{"id": "casegen-observe-window", "kind": "rubric", "must_include": ["observe_window"], "must_not_include": []}
+{"id": "casegen-json-only", "kind": "rubric", "must_include": ["严格 JSON"], "must_not_include": ["用 Markdown 表格输出"]}
+{"id": "casegen-behavior", "kind": "behavior", "input": "需求点：任务归档后不允许编辑", "expect_json_keys": ["cases", "open_questions"]}

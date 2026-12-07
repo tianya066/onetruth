@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-07
+
+### Fixed
+- **评测集未打包**：`evals/` 只在仓库里，安装版 `ott skillopt` 报「找不到评测集」。
+  现随包发布 `onetruth/evals/*/*.jsonl`，并加回归测试锁住。
+
+> 这是本类问题的第二次（前一次是 `prompts/registry.json`）：**凡是运行时读取的资产，必须进 package-data 并有用例守住。**
+
 ## [0.6.1] - 2026-12-07
 
 ### Fixed

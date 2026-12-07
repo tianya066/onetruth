@@ -41,6 +41,14 @@ class EvaluateTest(unittest.TestCase):
         self.assertTrue((PROMPT_DIR / "registry.json").is_file())
         self.assertTrue(load_registry().get("prompts"))
 
+    def test_eval_sets_ship_with_the_package(self):
+        """Regression: evals/ lived only in the repo, so installed skillopt had no rubric."""
+        from onetruth.skillopt import EVAL_DIR, load_cases
+
+        for name in ("agent_plan", "triage", "casegen"):
+            self.assertTrue((EVAL_DIR / name / "golden.jsonl").is_file(), name)
+            self.assertGreaterEqual(len(load_cases(name)), 5, name)
+
     def test_installed_mode_skips_repo_only_checks(self):
         self.assertIn(evaluate.check_docs().ok, (True,))
 

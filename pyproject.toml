@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "onetruth"
-version = "0.6.1"
+version = "0.6.2"
 description = "ONE TRUTH - an auditable, project-agnostic test platform and testing agent. No pass without proof."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -36,7 +36,7 @@ Issues = "https://github.com/tianya066/onetruth/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-onetruth = ["prompts/*.md", "prompts/*.json"]
+onetruth = ["prompts/*.md", "prompts/*.json", "evals/*/*.jsonl"]
 
 [tool.ruff]
 line-length = 100
