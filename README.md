@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.10.0-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.11.0-blue" alt="version"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -139,6 +139,8 @@ ott run-unified examples/unified-demo.json --demo
 |---|---|
 | `ott casegen [--depth] [--accept]` | 生成用例草稿；`--accept` 评审后入库 |
 | `ott run [--demo] [--base-url]` | 执行并落证据 |
+| `ott run --workers 4` | 并发执行（只并行读用例，写用例串行） |
+| `ott diff [--base] [--head]` | 对比两次运行：修复 / 回归 / 仍未通过 |
 | `ott web --demo` / `ott h5 --demo` | Web / H5 端执行 |
 | `ott db --demo` | 数据库只读断言 |
 | `ott locator --demo` | 定位降级链验证（离线，不需要浏览器） |
@@ -301,6 +303,7 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/UNIFIED_CASES.md](docs/UNIFIED_CASES.md) | 统一用例：一份用例编译到多端、缺口语义 |
 | [docs/CHAINS.md](docs/CHAINS.md) | 跨端串联：变量捕获与传递 |
 | [docs/TEAM_SERVER.md](docs/TEAM_SERVER.md) | 团队报告服务：令牌权限、接口、审计 |
+| [docs/RUNS.md](docs/RUNS.md) | 并发调度与两次运行对比 |
 | [docs/MINIPROGRAM.md](docs/MINIPROGRAM.md) | 微信小程序：wechatide Skills、pending/taskId、实测坑 |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | 性能测试：k6 阈值判定与结果口径 |
 | [docs/SECURITY_TESTING.md](docs/SECURITY_TESTING.md) | 安全测试授权模型与检查项 |

@@ -150,7 +150,7 @@ def cmd_run(args) -> int:
             if not cases:
                 write_json(meta / "cases" / "cases.json", DEMO_CASES)
                 cases = DEMO_CASES["cases"]
-            summary = run_cases(cases, server.base_url, root, _env(args))
+            summary = run_cases(cases, server.base_url, root, _env(args), workers=args.workers)
     else:
         cases = load_cases(root)
         if not cases:
@@ -160,7 +160,7 @@ def cmd_run(args) -> int:
         if not base_url:
             print("缺少 --base-url（或环境变量 ONETRUTH_BASE_URL）。", file=sys.stderr)
             return 2
-        summary = run_cases(cases, base_url, root, _env(args))
+        summary = run_cases(cases, base_url, root, _env(args), workers=args.workers)
 
     print(_summary_line(summary))
     md = report_mod.write_report(root, summary)
@@ -1065,6 +1065,43 @@ def cmd_serve(args) -> int:
     return 0
 
 
+# --------------------------------------------------------------------- diff
+def cmd_diff(args) -> int:
+    from . import diff as diff_mod
+    from .store import find_project
+
+    root = find_project()
+    if root is None:
+        print("当前目录不在 OTT 项目内：先 ott init demo。", file=sys.stderr)
+        return 2
+
+    head = diff_mod.load_run(root, args.head)
+    if head is None:
+        print(f"找不到运行 {args.head or '（最近一次）'}", file=sys.stderr)
+        return 2
+
+    if args.base:
+        base = diff_mod.load_run(root, args.base)
+        if base is None:
+            print(f"找不到运行 {args.base}", file=sys.stderr)
+            return 2
+    else:
+        base = diff_mod.previous_run(root, head["run_id"])
+        if base is None:
+            print("只有一次运行，无法对比。先用 --base 指定基线运行号。", file=sys.stderr)
+            return 2
+
+    report = diff_mod.compare(base, head)
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(diff_mod.render(report))
+
+    if args.strict and report.regressed:
+        return 1
+    return 0
+
+
 def cmd_run_unified(args) -> int:
     from . import unified
     from . import unified_runner
@@ -1143,6 +1180,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--base-url", default=None)
     p.add_argument("--env", nargs="*", default=[], help="KEY=VALUE 注入")
     p.add_argument("--open", action="store_true", help="跑完打开报告")
+    p.add_argument("--workers", type=int, default=1,
+                   help="并发度（只并行读用例；写用例始终串行）")
     p.add_argument(
         "--expect-fail",
         action="store_true",
@@ -1322,6 +1361,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--allow-remote", action="store_true", help="允许绑定非回环地址")
     p.add_argument("--open", action="store_true")
     p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser("diff", help="对比两次运行：修了什么、坏了什么")
+    p.add_argument("--base", default=None, help="基线运行号（默认上一次）")
+    p.add_argument("--head", default=None, help="目标运行号（默认最近一次）")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--strict", action="store_true", help="有回归则非零退出（CI 用）")
+    p.set_defaults(func=cmd_diff)
 
     return parser
 

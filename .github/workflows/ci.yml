@@ -356,6 +356,33 @@ jobs:
               httpd.shutdown(); httpd.server_close()
           PY
 
+      - name: Concurrent execution gives identical results
+        run: |
+          rm -rf .onetruth
+          ott init demo
+          ott run --demo --expect-fail --workers 1 > /dev/null
+          ott run --demo --expect-fail --workers 4 > /dev/null
+          python - <<'PY'
+          import glob, json
+          runs = sorted(glob.glob(".onetruth/runs/*/summary.json"))
+          a = json.load(open(runs[-2], encoding="utf-8"))
+          b = json.load(open(runs[-1], encoding="utf-8"))
+          assert a["counts"] == b["counts"], (a["counts"], b["counts"])
+          assert [r["case_id"] for r in a["results"]] == [r["case_id"] for r in b["results"]]
+          print("concurrency ok:", b["counts"])
+          PY
+
+      - name: Run diff reports no regression on identical runs
+        run: |
+          ott diff --json > /tmp/diff.json
+          python - <<'PY'
+          import json
+          d = json.load(open("/tmp/diff.json", encoding="utf-8"))
+          assert d["regressed"] == [], d["regressed"]
+          assert "headline" in d
+          print("diff ok:", d["headline"])
+          PY
+
       - name: SkillOpt refuses edits that do not improve the score
         run: |
           ott skillopt triage --no-ai --json > /tmp/skillopt.json

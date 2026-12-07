@@ -13,6 +13,7 @@ import json
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .store import ensure_dir, meta_dir, new_run_id, write_json
@@ -172,10 +173,14 @@ def execute(cases: list[dict], base_url: str, run_dir: Path, env: dict | None = 
     return results
 
 
-def run(cases: list[dict], base_url: str, root: Path, env: dict | None = None) -> dict:
+def run(cases: list[dict], base_url: str, root: Path, env: dict | None = None,
+        workers: int = 1) -> dict:
     run_id = new_run_id()
     run_dir = ensure_dir(meta_dir(root) / "runs" / run_id)
-    results = execute(cases, base_url, run_dir, env)
+    if workers > 1 and len(cases) > 1:
+        results = _execute_concurrent(cases, base_url, run_dir, env, workers)
+    else:
+        results = execute(cases, base_url, run_dir, env)
 
     counts = {state: 0 for state in STATES}
     for r in results:
@@ -192,6 +197,45 @@ def run(cases: list[dict], base_url: str, root: Path, env: dict | None = None) -
     }
     write_json(run_dir / "summary.json", summary)
     return summary
+
+
+def _execute_concurrent(cases: list[dict], base_url: str, run_dir: Path,
+                        env: dict | None, workers: int) -> list[dict]:
+    """Read cases run in parallel; write cases stay serial.
+
+    Parallelising writes is not a speed trade-off, it is a correctness bug:
+    two writes on the same fixture can invalidate each other's readback. So the
+    scheduler splits the set instead of pretending all cases are independent.
+    """
+    read_cases = [c for c in cases if not c.get("write")]
+    write_cases = [c for c in cases if c.get("write")]
+
+    collected: dict[str, dict] = {}
+    if read_cases:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {
+                pool.submit(execute, [case], base_url, run_dir, env): case["id"]
+                for case in read_cases
+            }
+            for future, case_id in futures.items():
+                try:
+                    collected[case_id] = future.result()[0]
+                except Exception as exc:  # noqa: BLE001
+                    collected[case_id] = {
+                        "case_id": case_id,
+                        "title": "",
+                        "target": "api",
+                        "verdict": "BLOCKED",
+                        "reason": f"并发执行异常：{type(exc).__name__}: {exc}",
+                        "evidence": [],
+                    }
+
+    if write_cases:
+        for result in execute(write_cases, base_url, run_dir, env):
+            collected[result["case_id"]] = result
+
+    # Preserve the original order: reports are read by humans.
+    return [collected[case["id"]] for case in cases if case["id"] in collected]
 
 
 def _pass_rate(counts: dict) -> str:

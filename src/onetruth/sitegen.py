@@ -39,6 +39,7 @@ PAGES = [
     ("ACCESSIBILITY.md", "a11y", "可访问性", "能力"),
     ("AI_CAPABILITIES.md", "ai", "AI 能力", "能力"),
     ("VERSIONING.md", "versioning", "版本与发布", "维护"),
+    ("RUNS.md", "runs", "并发与对比", "维护"),
     ("TEAM_SERVER.md", "team-server", "团队报告服务", "维护"),
 ]
 
