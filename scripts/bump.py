@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "pyproject.toml"
 CHANGELOG = ROOT / "CHANGELOG.md"
+README = ROOT / "README.md"
 
 
 def current_version() -> str:
@@ -56,6 +57,22 @@ def promote_changelog(new: str, note: str) -> None:
     CHANGELOG.write_text(text, encoding="utf-8")
 
 
+def update_readme_badge(new: str) -> bool:
+    """Keep the version badge in sync; a stale badge is worse than none."""
+    if not README.is_file():
+        return False
+    text = README.read_text(encoding="utf-8")
+    updated = re.sub(
+        r"(img\.shields\.io/badge/version-)[0-9]+\.[0-9]+\.[0-9]+(-blue)",
+        rf"\g<1>{new}\2",
+        text,
+    )
+    if updated != text:
+        README.write_text(updated, encoding="utf-8")
+        return True
+    return False
+
+
 def main() -> int:
     if len(sys.argv) < 3:
         print(__doc__)
@@ -65,8 +82,11 @@ def main() -> int:
     new = bump(old, kind)
     write_version(new)
     promote_changelog(new, note)
+    badge_updated = update_readme_badge(new)
 
     print(f"版本：{old} -> {new}")
+    if badge_updated:
+        print("README 版本徽章已同步")
     print("")
     print("下一步（手动确认后执行）：")
     print("  git add -A")

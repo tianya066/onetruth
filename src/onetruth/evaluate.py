@@ -7,6 +7,7 @@ gate in CI exactly like tests.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,6 +31,10 @@ DOCS = (
     "docs/DB_ASSERTIONS.md",
     "docs/ACCESSIBILITY.md",
     "docs/AI_CAPABILITIES.md",
+    "docs/RELEASE_NOTES.md",
+    "docs/HOMEPAGE.md",
+    "docs/assets/logo.svg",
+    "docs/assets/architecture.svg",
 )
 
 
@@ -173,9 +178,42 @@ def check_project_state(root: Path | None = None) -> Result:
     return Result("state", True, f"{len(data.get('cases', []))} 条用例均有来源")
 
 
+LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+
+
+def check_doc_links() -> Result:
+    """Every relative link in README/docs must point at a file that exists.
+
+    Broken links are the cheapest way for a README to look abandoned.
+    """
+    if not in_repository():
+        return Result("links", True, "已安装模式：链接检查跳过")
+
+    broken: list[str] = []
+    checked = 0
+    targets = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+    for path in targets:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        for raw in LINK.findall(text):
+            link = raw.strip().split("#")[0].strip()
+            if not link or link.startswith(("http://", "https://", "mailto:")):
+                continue
+            checked += 1
+            candidate = (path.parent / link).resolve()
+            if not candidate.exists():
+                broken.append(f"{path.relative_to(ROOT)} → {link}")
+
+    if broken:
+        return Result("links", False, "断链：" + "；".join(broken[:6]))
+    return Result("links", True, f"{checked} 个相对链接全部有效")
+
+
 def run_all(root: Path | None = None) -> list[Result]:
     return [
         check_docs(),
+        check_doc_links(),
         check_prompts(),
         check_casegen(),
         check_skills(),

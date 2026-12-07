@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="ONE TRUTH logo">
+  <title>ONE TRUTH</title>
+  <!-- Seal: one circle, one mark, one line. Nothing decorative. -->
+  <circle cx="64" cy="58" r="38" fill="none" stroke="currentColor" stroke-width="8"/>
+  <path d="M45 58 L58 71 L84 44" fill="none" stroke="currentColor" stroke-width="9"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="38" y1="106" x2="90" y2="106" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+</svg>

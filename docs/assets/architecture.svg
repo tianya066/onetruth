@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="860" height="420" role="img" aria-label="ONE TRUTH architecture">
+  <title>ONE TRUTH architecture</title>
+  <desc>输入 → 摄取与生成 → 执行 → 七态判定与证据</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- layer 1: inputs -->
+  <rect x="16" y="16" width="828" height="86" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="32" y="38" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="600" fill="#94a3b8" letter-spacing="1">INPUT</text>
+
+  <rect x="36" y="48" width="170" height="40" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+  <text x="121" y="73" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">需求文档</text>
+
+  <rect x="226" y="48" width="170" height="40" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+  <text x="311" y="73" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">OpenAPI / Swagger</text>
+
+  <rect x="416" y="48" width="170" height="40" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+  <text x="501" y="73" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">日志 / 数据库</text>
+
+  <rect x="606" y="48" width="210" height="40" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+  <text x="711" y="73" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">安全 scope（授权范围）</text>
+
+  <path d="M121 88 L121 128" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M311 88 L311 128" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M501 88 L501 128" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M711 88 L711 128" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- layer 2: ingest & generate -->
+  <rect x="16" y="128" width="828" height="96" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="32" y="150" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="600" fill="#94a3b8" letter-spacing="1">INGEST &amp; GENERATE</text>
+
+  <rect x="36" y="160" width="240" height="48" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+  <text x="156" y="181" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">摄取（带 anchor）</text>
+  <text x="156" y="198" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="#64748b">原文 → 需求点，可回到第几节第几行</text>
+
+  <rect x="320" y="160" width="240" height="48" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+  <text x="440" y="181" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">用例生成</text>
+  <text x="440" y="198" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="#64748b">规则草稿 + 待确认项（AI 可选）</text>
+
+  <rect x="604" y="160" width="212" height="48" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+  <text x="710" y="181" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">人工评审</text>
+  <text x="710" y="198" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="#64748b">未评审不入库</text>
+
+  <path d="M276 184 L320 184" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M560 184 L604 184" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M440 208 L440 248" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M710 208 L710 248" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- layer 3: execute -->
+  <rect x="16" y="248" width="828" height="96" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="32" y="270" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="600" fill="#94a3b8" letter-spacing="1">EXECUTE</text>
+
+  <rect x="36" y="280" width="160" height="48" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+  <text x="116" y="301" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">API</text>
+  <text x="116" y="318" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="#64748b">HTTP 断言</text>
+
+  <rect x="216" y="280" width="160" height="48" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+  <text x="296" y="301" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">Web / H5</text>
+  <text x="296" y="318" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="#64748b">定位降级链</text>
+
+  <rect x="396" y="280" width="160" height="48" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+  <text x="476" y="301" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">DB 只读</text>
+  <text x="476" y="318" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="#64748b">三层只读保证</text>
+
+  <rect x="576" y="280" width="240" height="48" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+  <text x="696" y="301" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">安全 / 可访问性</text>
+  <text x="696" y="318" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="#64748b">scope 门禁 + 6 条 a11y 规则</text>
+
+  <path d="M116 328 L116 356" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M296 328 L296 356" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M476 328 L476 356" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M696 328 L696 356" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- layer 4: verdict -->
+  <rect x="16" y="356" width="828" height="52" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+  <text x="430" y="381" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0f172a">七态判定 · 证据落盘 · 台账单一真源</text>
+  <text x="430" y="399" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" fill="#64748b">PASS / FAIL / BLOCKED / NOT_RUN / OBSERVATION / NON_DEFECT / KNOWN_GAP</text>
+</svg>
