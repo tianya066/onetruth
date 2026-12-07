@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.9.0-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.10.0-blue" alt="version"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -157,10 +157,13 @@ ott run-unified examples/unified-demo.json --demo
 |---|---|
 | `ott secure` | 非破坏性安全测试（必须声明授权范围） |
 | `ott a11y` | 可访问性静态检查（6 条规则） |
+| `ott a11y --url <url>` | 浏览器级审计（对比度 / tabindex / aria-hidden；设 `ONETRUTH_AXE_PATH` 可加载 axe-core） |
 | `ott mp [--project <path>]` | 小程序前置检查：wechatide Skill、登录态、待授权任务 |
 | `ott perf --demo` | 性能测试（k6；缺则 `NOT_RUN`） |
 | `ott compile <cases>` | 把统一用例编译成各端原生用例（只看计划） |
 | `ott run-unified <cases>` | **一份用例跨端执行**，合并成一份台账 |
+| `ott chain <file>` | **跨端串联**：上一步的结果喂给下一步 |
+| `ott serve` | 团队报告服务（只读 / 上报令牌 + 审计日志） |
 
 ### AI
 
@@ -296,6 +299,8 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 数据模型与不变式 |
 | [docs/MULTI_TARGET.md](docs/MULTI_TARGET.md) | 多端适配、定位降级链、新增端步骤 |
 | [docs/UNIFIED_CASES.md](docs/UNIFIED_CASES.md) | 统一用例：一份用例编译到多端、缺口语义 |
+| [docs/CHAINS.md](docs/CHAINS.md) | 跨端串联：变量捕获与传递 |
+| [docs/TEAM_SERVER.md](docs/TEAM_SERVER.md) | 团队报告服务：令牌权限、接口、审计 |
 | [docs/MINIPROGRAM.md](docs/MINIPROGRAM.md) | 微信小程序：wechatide Skills、pending/taskId、实测坑 |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | 性能测试：k6 阈值判定与结果口径 |
 | [docs/SECURITY_TESTING.md](docs/SECURITY_TESTING.md) | 安全测试授权模型与检查项 |

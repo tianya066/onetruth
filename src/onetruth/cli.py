@@ -204,6 +204,18 @@ def _open(path: Path) -> None:
         pass
 
 
+def _open_url(url: str) -> None:
+    try:
+        if sys.platform.startswith("win"):
+            os.startfile(url)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            os.system(f'open "{url}"')
+        else:
+            os.system(f'xdg-open "{url}"')
+    except Exception:
+        pass
+
+
 # ------------------------------------------------------------------- report
 def cmd_report(args) -> int:
     root = project_root()
@@ -669,6 +681,18 @@ def cmd_a11y(args) -> int:
     from .adapters.dom import Dom
     from .demo_web import A11Y_DEMO_HTML
 
+    if args.url:
+        from .adapters import a11y_browser
+
+        result = a11y_browser.audit(args.url, wait_ms=args.wait)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(a11y_browser.render(result))
+        if args.strict and result["verdict"] == "FAIL":
+            return 1
+        return 0
+
     if args.file:
         path = Path(args.file)
         if not path.is_file():
@@ -907,6 +931,140 @@ def cmd_compile(args) -> int:
     return 0 if not unified.summary(rows)["gaps"] else 1
 
 
+# -------------------------------------------------------------------- chain
+def cmd_chain(args) -> int:
+    from . import chain as chain_mod
+    from .chain_runner import make_runner
+    from .store import find_project
+
+    path = Path(args.file)
+    if not path.is_file():
+        print(f"链路文件不存在：{path}", file=sys.stderr)
+        return 2
+    data = read_json(path, {})
+    chain = data.get("chain") or (data.get("cases") or [{}])[0].get("chain")
+    if not chain:
+        print("链路文件中没有 chain 字段。", file=sys.stderr)
+        return 2
+
+    root = find_project()
+    if root is None:
+        print("当前目录不在 OTT 项目内：先 ott init demo。", file=sys.stderr)
+        return 2
+
+    api_server = None
+    web_server = None
+    base_url = args.base_url
+    web_base = args.web_base
+    dsn = args.dsn
+
+    if args.demo:
+        from .demo_server import DemoServer
+        from .demo_web import WebDemoServer
+
+        api_server = DemoServer().start()
+        web_server = WebDemoServer().start()
+        base_url = base_url or api_server.base_url
+        web_base = web_base or web_server.base_url
+
+    if not dsn:
+        from .demo_db import build
+
+        dsn = f"sqlite:///{build().as_posix()}"
+
+    try:
+        route = make_runner(
+            base_url=base_url,
+            web_base=web_base,
+            dsn=dsn,
+            project=Path(args.project) if args.project else None,
+        )
+        result = chain_mod.run(
+            chain,
+            route,
+            context={"base_url": base_url or "", "web_base": web_base or ""},
+        )
+    finally:
+        if api_server is not None:
+            api_server.stop()
+        if web_server is not None:
+            web_server.stop()
+
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(chain_mod.render(result))
+
+    if args.expect_fail:
+        return 0
+    return 0 if result["verdict"] == "PASS" else 1
+
+
+# -------------------------------------------------------------------- serve
+def cmd_serve(args) -> int:
+    from . import server as team
+    from .store import find_project
+
+    root = find_project()
+    if root is None:
+        print("当前目录不在 OTT 项目内：先 ott init demo。", file=sys.stderr)
+        return 2
+
+    if not team.is_loopback(args.host) and not args.allow_remote:
+        print(
+            f"拒绝绑定 {args.host}：默认只监听回环地址。"
+            "确需对外提供服务时加 --allow-remote，并确保前面有 TLS 反代。",
+            file=sys.stderr,
+        )
+        return 2
+
+    view_token = args.token or os.environ.get("ONETRUTH_VIEW_TOKEN") or ""
+    write_token = args.write_token or os.environ.get("ONETRUTH_WRITE_TOKEN") or ""
+    generated = False
+    if not view_token and not write_token:
+        view_token, write_token = team.generate_tokens()
+        generated = True
+
+    config = team.ServerConfig(
+        root=root,
+        host=args.host,
+        port=args.port,
+        view_token=view_token,
+        write_token=write_token,
+        store_dsn=args.dsn,
+    )
+    httpd = team.build_server(config)
+    note = getattr(httpd, "store_note", "")
+
+    print(f"ONE TRUTH 团队报告服务：http://{args.host}:{config.port}/")
+    print(f"存储：{note}")
+    print("")
+    if generated:
+        print("首次启动，已生成令牌（只显示这一次，请立即保存）：")
+        print(f"  只读令牌 VIEW  : {view_token}")
+        print(f"  上报令牌 WRITE : {write_token}")
+    else:
+        print("令牌：来自参数或环境变量")
+    print("")
+    print("用法：")
+    print(f"  curl -H 'Authorization: Bearer <VIEW>' http://{args.host}:{config.port}/api/runs")
+    print(f"  curl -X POST -H 'Authorization: Bearer <WRITE>' -H 'Content-Type: application/json' \\")
+    print(f"       --data @.onetruth/runs/<id>/summary.json http://{args.host}:{config.port}/api/runs")
+    print("")
+    print("按 Ctrl+C 停止。")
+
+    if args.open:
+        _open_url(f"http://{args.host}:{config.port}/")
+
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\n已停止。")
+    finally:
+        httpd.server_close()
+    return 0
+
+
 def cmd_run_unified(args) -> int:
     from . import unified
     from . import unified_runner
@@ -1074,6 +1232,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("a11y", help="可访问性静态检查")
     p.add_argument("--demo", action="store_true", help="用内置示例页")
     p.add_argument("--file", default=None, help="本地 HTML 文件")
+    p.add_argument("--url", default=None, help="浏览器审计（真实渲染 + 对比度 + axe）")
+    p.add_argument("--wait", type=int, default=500, help="页面等待毫秒")
     p.add_argument("--json", action="store_true")
     p.add_argument("--strict", action="store_true", help="有 high 级问题时非零退出")
     p.set_defaults(func=cmd_a11y)
@@ -1141,6 +1301,27 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--open", action="store_true")
     p.add_argument("--expect-fail", action="store_true")
     p.set_defaults(func=cmd_run_unified)
+
+    p = sub.add_parser("chain", help="跨端串联：一步的结果喂给下一步")
+    p.add_argument("file", help="链路文件（JSON）")
+    p.add_argument("--demo", action="store_true", help="用内置 API + 页面示例服务")
+    p.add_argument("--base-url", default=None, help="API 服务地址")
+    p.add_argument("--web-base", default=None, help="页面服务地址")
+    p.add_argument("--dsn", default=None)
+    p.add_argument("--project", default=None, help="小程序项目路径")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--expect-fail", action="store_true")
+    p.set_defaults(func=cmd_chain)
+
+    p = sub.add_parser("serve", help="团队报告服务（令牌权限 + 审计日志）")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8787)
+    p.add_argument("--token", default=None, help="只读令牌")
+    p.add_argument("--write-token", default=None, help="上报令牌")
+    p.add_argument("--dsn", default=None, help="postgres://…（可选，缺 psycopg 回退文件存储）")
+    p.add_argument("--allow-remote", action="store_true", help="允许绑定非回环地址")
+    p.add_argument("--open", action="store_true")
+    p.set_defaults(func=cmd_serve)
 
     return parser
 

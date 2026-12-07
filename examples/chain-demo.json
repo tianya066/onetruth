@@ -1,0 +1,41 @@
+{
+  "id": "CHAIN-TASK-01",
+  "title": "API 创建任务后，页面能按同一个 id 打开",
+  "source_point": "REQ-chain-01",
+  "chain": [
+    {
+      "target": "api",
+      "title": "创建任务并捕获 id",
+      "write": true,
+      "readback": "GET /tasks/{id}",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/tasks",
+          "body": { "title": "chain-demo" },
+          "expect": { "status": 201, "json_has": ["id"] }
+        }
+      ],
+      "save": { "task_id": "$.id" }
+    },
+    {
+      "target": "api",
+      "title": "用捕获的 id 回读任务",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/tasks/{{task_id}}",
+          "expect": { "status": 200 }
+        }
+      ]
+    },
+    {
+      "target": "web",
+      "title": "页面按同一个 id 打开详情",
+      "steps": [
+        { "action": "goto", "url": "{{web_base}}/tasks/{{task_id}}" },
+        { "action": "expect_text", "locate": { "testid": "task-id" }, "value": "{{task_id}}" }
+      ]
+    }
+  ]
+}

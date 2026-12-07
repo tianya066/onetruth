@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-07
+
+### Added
+- **跨端串联**（`chain.py` / `ott chain`）：上一步的结果用 `save` 捕获、`{{var}}` 注入下一步，实现「API 创建 → 页面按同一 id 打开」这类链路。
+  - 最小 JSONPath（`$.a.b` / `$.items[0].id`），路径不存在判 FAIL 而非空值。
+  - 首个非 PASS 步骤即停止，后续不再执行（依赖已断）。
+  - 校验前向引用：引用未捕获的变量直接拒绝整个链路。
+- **浏览器级可访问性**（`ott a11y --url`）：真实渲染下检查对比度（WCAG 相对亮度）、正数 `tabindex`、`aria-hidden` 内可聚焦元素；可选加载 axe-core（`ONETRUTH_AXE_PATH`，不联网下载）。
+- **团队报告服务**（`ott serve`）：只读/上报双令牌、HTML 报告站、`/api/runs` 接口、审计日志、8 MB 上传上限、默认仅回环、可显式 `--allow-remote`。
+- Postgres 存储适配器（需 `psycopg`）；缺驱动时明确说明并回退文件存储。
+- `examples/chain-demo.json`、`docs/CHAINS.md`、`docs/TEAM_SERVER.md`；`docs/ACCESSIBILITY.md` 增补浏览器模式。
+- 测试 33 条（链式插值/捕获/停止、浏览器审计、团队服务权限与审计、存储回退）。
+
+### Fixed
+- 链式校验曾把上下文变量（`base_url` / `web_base`）当成未定义而拒绝执行；现支持已知变量集合。
+- 示例页面新增 `/tasks/<id>` 详情路由与 `/a11y` 路由，用于跨端链路与可访问性实测。
+
+### Verified
+- `ott chain examples/chain-demo.json --demo`：API 创建任务 `task_id=3` → API 回读 → 页面 `/tasks/3` 断言 id 出现，三步全 PASS。
+- `ott a11y --url …/a11y`：内置规则命中对比度 1.54:1 与 aria-hidden 可聚焦；加载 axe-core 4.10.2 后共 13 项（8 项来自 axe）。
+- `ott serve` 实测：匿名 401、viewer 可读不可写、reporter 可上报、审计日志逐条记录。
+
 ## [0.9.0] - 2026-12-07
 
 ### Added

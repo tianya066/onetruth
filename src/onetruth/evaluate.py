@@ -34,6 +34,8 @@ DOCS = (
     "docs/MINIPROGRAM.md",
     "docs/PERFORMANCE.md",
     "docs/UNIFIED_CASES.md",
+    "docs/CHAINS.md",
+    "docs/TEAM_SERVER.md",
     "docs/RELEASE_NOTES.md",
     "docs/HOMEPAGE.md",
     "docs/INDEX.md",

@@ -45,6 +45,31 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        path = self.path.split("?")[0]
+        if path == "/a11y":
+            body = A11Y_DEMO_HTML.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        # A detail route that echoes the id, so cross-target chains can prove
+        # that a value created via the API actually reached the page.
+        if path.startswith("/tasks/"):
+            task_id = path.rsplit("/", 1)[-1]
+            body_text = DEMO_HTML.replace(
+                "<h1>任务管理示例</h1>",
+                f'<h1>任务管理示例</h1><p data-testid="task-id">任务 ID：{task_id}</p>',
+            )
+            body = body_text.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         body = DEMO_HTML.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -74,6 +99,8 @@ A11Y_DEMO_HTML = """<!doctype html>
   <a href="/x"></a>
 
   <div class="btn primary">提交</div>
+  <p style="color:#d0d0d0;background:#ffffff">这段文字对比度很低</p>
+  <div aria-hidden="true"><button>隐藏但仍可聚焦</button></div>
 </body>
 </html>
 """

@@ -31,6 +31,7 @@ PAGES = [
     ("DATA_MODEL.md", "data-model", "数据模型", "设计"),
     ("MULTI_TARGET.md", "multi-target", "多端适配", "能力"),
     ("UNIFIED_CASES.md", "unified-cases", "统一用例", "能力"),
+    ("CHAINS.md", "chains", "跨端串联", "能力"),
     ("MINIPROGRAM.md", "miniprogram", "微信小程序", "能力"),
     ("PERFORMANCE.md", "performance", "性能测试", "能力"),
     ("SECURITY_TESTING.md", "security", "安全测试", "能力"),
@@ -38,6 +39,7 @@ PAGES = [
     ("ACCESSIBILITY.md", "a11y", "可访问性", "能力"),
     ("AI_CAPABILITIES.md", "ai", "AI 能力", "能力"),
     ("VERSIONING.md", "versioning", "版本与发布", "维护"),
+    ("TEAM_SERVER.md", "team-server", "团队报告服务", "维护"),
 ]
 
 GROUPS = ("开始", "设计", "能力", "维护")
