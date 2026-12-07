@@ -29,6 +29,13 @@ jobs:
           python-version: "3.12"
       - name: Build site (zero dependencies)
         run: python scripts/build_site.py --out site
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          # Attempt to enable Pages (source: GitHub Actions) on the first run.
+          # Needs admin permission; if the token lacks it, enable it once in
+          # Settings → Pages → Source: GitHub Actions and re-run.
+          enablement: true
       - name: Sanity check the output
         run: |
           python - <<'PY'
