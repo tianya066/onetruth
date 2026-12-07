@@ -866,8 +866,94 @@ def cmd_site(args) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ unified
+def cmd_compile(args) -> int:
+    from . import unified
+
+    path = Path(args.file)
+    try:
+        cases = unified.load(path)
+    except unified.UnifiedError as exc:
+        print(f"用例文件有误：{exc}", file=sys.stderr)
+        return 2
+
+    rows = unified.plan(cases, args.targets or None)
+    if args.json:
+        print(json.dumps(
+            {
+                "summary": unified.summary(rows),
+                "plan": [
+                    {k: v for k, v in row.items() if k != "compiled"}
+                    | {"compiled": row["compiled"] is not None}
+                    for row in rows
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ))
+    else:
+        print(unified.render_plan(rows))
+
+    if args.out:
+        out = Path(args.out)
+        write_json(out, {
+            "cases": [
+                {"case_id": row["case_id"], "target": row["target"], "compiled": row["compiled"]}
+                for row in rows if row["compiled"] is not None
+            ]
+        })
+        if not args.json:
+            print(f"\n已写出：{out}")
+    return 0 if not unified.summary(rows)["gaps"] else 1
+
+
+def cmd_run_unified(args) -> int:
+    from . import unified
+    from . import unified_runner
+    from .store import find_project
+
+    root = find_project()
+    if root is None:
+        print("当前目录不在 OTT 项目内：先 ott init demo。", file=sys.stderr)
+        return 2
+
+    path = Path(args.file)
+    try:
+        cases = unified.load(path)
+    except unified.UnifiedError as exc:
+        print(f"用例文件有误：{exc}", file=sys.stderr)
+        return 2
+
+    summary = unified_runner.run(
+        cases,
+        args.targets or None,
+        root,
+        base_url=args.base_url,
+        demo=args.demo,
+        project=Path(args.project) if args.project else None,
+        dsn=args.dsn,
+    )
+
+    counts = summary["counts"]
+    print(
+        f"统一执行 {summary['run_id']}："
+        + "，".join(f"{k}={v}" for k, v in counts.items() if v)
+        + f"；通过率 {summary['pass_rate']}（{summary['total']} 个投影）"
+    )
+    print("端：" + "、".join(summary["targets"]))
+    md = report_mod.write_report(root, summary)
+    print(f"报告：{md}")
+    if args.open:
+        _open(md)
+    if args.expect_fail:
+        return 0
+    return 0 if counts.get("FAIL", 0) == 0 else 1
+
+
 # ---------------------------------------------------------------- entrypoint
 def build_parser() -> argparse.ArgumentParser:
+    from .unified import TARGETS as UNIFIED_TARGETS
+
     parser = argparse.ArgumentParser(
         prog="ott",
         description="ONE TRUTH - 不接受没有证据的通过。",
@@ -1037,6 +1123,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="site", help="输出目录")
     p.add_argument("--open", action="store_true", help="生成后打开首页")
     p.set_defaults(func=cmd_site)
+
+    p = sub.add_parser("compile", help="把统一用例编译成各端原生用例")
+    p.add_argument("file", help="统一用例文件（JSON/YAML）")
+    p.add_argument("--targets", nargs="*", default=None, choices=UNIFIED_TARGETS)
+    p.add_argument("--out", default=None, help="输出编译结果 JSON")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_compile)
+
+    p = sub.add_parser("run-unified", help="一份用例跨端执行，合并成一份台账")
+    p.add_argument("file", help="统一用例文件（JSON/YAML）")
+    p.add_argument("--targets", nargs="*", default=None, choices=UNIFIED_TARGETS)
+    p.add_argument("--demo", action="store_true", help="用内置示例服务")
+    p.add_argument("--base-url", default=None)
+    p.add_argument("--project", default=None, help="小程序项目路径")
+    p.add_argument("--dsn", default=None, help="数据库 DSN（缺省用内置示例库）")
+    p.add_argument("--open", action="store_true")
+    p.add_argument("--expect-fail", action="store_true")
+    p.set_defaults(func=cmd_run_unified)
 
     return parser
 

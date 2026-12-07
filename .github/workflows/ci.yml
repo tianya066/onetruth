@@ -231,6 +231,58 @@ jobs:
           print("regress ok:", len(d["selected"]), "selected")
           PY
 
+      - name: Unified cases compile across targets
+        run: |
+          ott compile examples/unified-demo.json
+          ott compile examples/unified-demo.json --json > /tmp/uni.json
+          python - <<'PY'
+          import json
+          d = json.load(open("/tmp/uni.json", encoding="utf-8"))
+          s = d["summary"]
+          assert s["gaps"] == 0, s
+          assert s["compiled"] >= 6, s
+          assert {"api", "web", "h5", "db", "perf"} <= set(s["targets"]), s
+          print("compile ok:", s)
+          PY
+
+      - name: Unified run merges one ledger across targets
+        run: |
+          ott run-unified examples/unified-demo.json --demo --expect-fail
+          python - <<'PY'
+          import glob, json
+          path = sorted(glob.glob(".onetruth/runs/*/summary.json"))[-1]
+          data = json.load(open(path, encoding="utf-8"))
+          assert data["kind"] == "unified"
+          targets = {r["target"] for r in data["results"]}
+          assert {"api", "web", "h5", "db", "perf"} <= targets, targets
+          assert data["counts"]["PASS"] >= 5, data["counts"]
+          assert sum(data["counts"].values()) == data["total"]
+          print("unified ok:", data["counts"], targets)
+          PY
+
+      - name: Missing binding becomes NOT_RUN, never skipped
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          data = {"cases": [{
+              "id": "GAP-1", "title": "只有 api 绑定", "source_point": "REQ-1",
+              "targets": ["api", "web"],
+              "bindings": {"api": {"steps": [{"method": "GET", "path": "/health",
+                                              "expect": {"status": 200}}]}},
+          }]}
+          pathlib.Path("/tmp/gap.json").write_text(json.dumps(data), encoding="utf-8")
+          PY
+          ott run-unified /tmp/gap.json --demo --expect-fail
+          python - <<'PY'
+          import glob, json
+          path = sorted(glob.glob(".onetruth/runs/*/summary.json"))[-1]
+          data = json.load(open(path, encoding="utf-8"))
+          web = [r for r in data["results"] if r["target"] == "web"]
+          assert web and web[0]["verdict"] == "NOT_RUN", web
+          assert "绑定" in web[0]["reason"], web
+          print("gap ok:", web[0]["reason"])
+          PY
+
       - name: SkillOpt refuses edits that do not improve the score
         run: |
           ott skillopt triage --no-ai --json > /tmp/skillopt.json

@@ -42,15 +42,26 @@ def render(summary: dict, project: str = "ONE TRUTH") -> str:
 
     lines.append("## 二、逐条结果")
     lines.append("")
-    lines.append("| 用例 | 标题 | 状态 | 原因 | 证据 |")
-    lines.append("|---|---|---|---|---|")
+    multi_target = any(r.get("target") for r in summary.get("results", []))
+    if multi_target:
+        lines.append("| 用例 | 端 | 标题 | 状态 | 原因 | 证据 |")
+        lines.append("|---|---|---|---|---|---|")
+    else:
+        lines.append("| 用例 | 标题 | 状态 | 原因 | 证据 |")
+        lines.append("|---|---|---|---|---|")
     for r in summary.get("results", []):
         evidence = r.get("evidence") or []
         ev_cell = f"{len(evidence)} 份" if evidence else "—"
         reason = (r.get("reason") or "").replace("|", "/")
-        lines.append(
-            f"| `{r['case_id']}` | {r.get('title', '')} | **{r['verdict']}** | {reason} | {ev_cell} |"
-        )
+        if multi_target:
+            lines.append(
+                f"| `{r['case_id']}` | {r.get('target', '—')} | {r.get('title', '')} | "
+                f"**{r['verdict']}** | {reason} | {ev_cell} |"
+            )
+        else:
+            lines.append(
+                f"| `{r['case_id']}` | {r.get('title', '')} | **{r['verdict']}** | {reason} | {ev_cell} |"
+            )
     lines.append("")
 
     failures = [r for r in summary.get("results", []) if r["verdict"] == "FAIL"]
@@ -63,7 +74,15 @@ def render(summary: dict, project: str = "ONE TRUTH") -> str:
             lines.append(f"- 原因：{r.get('reason')}")
             lines.append(f"- 期望来源：`{r.get('source_point') or '未标注'}`")
             for ev in r.get("evidence") or []:
-                lines.append(f"- 证据：`{ev['path']}`")
+                if ev.get("path"):
+                    lines.append(f"- 证据：`{ev['path']}`")
+                elif ev.get("metrics"):
+                    sample = ", ".join(f"{k}={v:g}" for k, v in list(ev["metrics"].items())[:6])
+                    lines.append(f"- 指标：{sample}")
+                elif ev.get("tool"):
+                    lines.append(f"- 工具：`{ev['tool']}`（{ev.get('state', 'ok')}）")
+                elif ev.get("detail"):
+                    lines.append(f"- 详情：{ev['detail']}")
             lines.append("")
 
     blocked = [r for r in summary.get("results", []) if r["verdict"] == "BLOCKED"]

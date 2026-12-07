@@ -30,6 +30,7 @@ PAGES = [
     ("ADR.md", "adr", "架构决策", "设计"),
     ("DATA_MODEL.md", "data-model", "数据模型", "设计"),
     ("MULTI_TARGET.md", "multi-target", "多端适配", "能力"),
+    ("UNIFIED_CASES.md", "unified-cases", "统一用例", "能力"),
     ("MINIPROGRAM.md", "miniprogram", "微信小程序", "能力"),
     ("PERFORMANCE.md", "performance", "性能测试", "能力"),
     ("SECURITY_TESTING.md", "security", "安全测试", "能力"),

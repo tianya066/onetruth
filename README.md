@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.8.0-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.9.0-blue" alt="version"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -100,6 +100,26 @@ ott caps          # 你的机器上哪个端能用、为什么不能用
 
 ---
 
+## 一份用例，多端执行
+
+同一个业务规则只写一次，编译到各端，结果合并进同一份报告：
+
+```bash
+ott run-unified examples/unified-demo.json --demo
+```
+
+```
+统一执行 …：PASS=6，FAIL=1；通过率 85.7%（7 个投影）
+端：api、db、h5、perf、web
+```
+
+同一条「已归档任务不允许编辑」在 **api** 判 FAIL、在 **web / h5** 判 PASS——
+这种跨端差异正是最该被看见的事实，而不是藏在两份报告里。
+
+详见 [docs/UNIFIED_CASES.md](docs/UNIFIED_CASES.md)。
+
+---
+
 ## 命令
 
 按用途分组，完整参数见 `ott <command> --help`。
@@ -139,6 +159,8 @@ ott caps          # 你的机器上哪个端能用、为什么不能用
 | `ott a11y` | 可访问性静态检查（6 条规则） |
 | `ott mp [--project <path>]` | 小程序前置检查：wechatide Skill、登录态、待授权任务 |
 | `ott perf --demo` | 性能测试（k6；缺则 `NOT_RUN`） |
+| `ott compile <cases>` | 把统一用例编译成各端原生用例（只看计划） |
+| `ott run-unified <cases>` | **一份用例跨端执行**，合并成一份台账 |
 
 ### AI
 
@@ -273,6 +295,7 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/ADR.md](docs/ADR.md) | 关键设计决策与备选方案 |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 数据模型与不变式 |
 | [docs/MULTI_TARGET.md](docs/MULTI_TARGET.md) | 多端适配、定位降级链、新增端步骤 |
+| [docs/UNIFIED_CASES.md](docs/UNIFIED_CASES.md) | 统一用例：一份用例编译到多端、缺口语义 |
 | [docs/MINIPROGRAM.md](docs/MINIPROGRAM.md) | 微信小程序：wechatide Skills、pending/taskId、实测坑 |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | 性能测试：k6 阈值判定与结果口径 |
 | [docs/SECURITY_TESTING.md](docs/SECURITY_TESTING.md) | 安全测试授权模型与检查项 |

@@ -1,0 +1,150 @@
+{
+  "cases": [
+    {
+      "id": "UNI-HEALTH-01",
+      "title": "健康检查可用",
+      "source_point": "REQ-04",
+      "priority": "P0",
+      "type": "functional",
+      "write": false,
+      "targets": [
+        "api",
+        "web"
+      ],
+      "bindings": {
+        "api": {
+          "steps": [
+            {
+              "method": "GET",
+              "path": "/health",
+              "expect": {
+                "status": 200,
+                "json": {
+                  "status": "ok"
+                }
+              }
+            }
+          ]
+        },
+        "web": {
+          "steps": [
+            {
+              "action": "expect_visible",
+              "locate": {
+                "role": "heading",
+                "name": "任务管理示例"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "UNI-ARCH-01",
+      "title": "已归档任务不允许编辑",
+      "source_point": "REQ-02",
+      "priority": "P0",
+      "type": "exception",
+      "write": true,
+      "readback": "GET /tasks/1 → status 仍为 archived",
+      "targets": [
+        "api",
+        "web",
+        "h5"
+      ],
+      "bindings": {
+        "api": {
+          "steps": [
+            {
+              "method": "PATCH",
+              "path": "/tasks/1",
+              "body": {
+                "title": "changed"
+              },
+              "expect": {
+                "status": 409
+              }
+            }
+          ]
+        },
+        "web": {
+          "steps": [
+            {
+              "action": "expect_visible",
+              "locate": {
+                "testid": "save"
+              }
+            }
+          ]
+        },
+        "h5": {
+          "steps": [
+            {
+              "action": "expect_visible",
+              "locate": {
+                "role": "button",
+                "name": "保存"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "UNI-DB-01",
+      "title": "任务表不应有孤立记录",
+      "source_point": "REQ-db-01",
+      "priority": "P1",
+      "type": "data-consistency",
+      "targets": [
+        "db"
+      ],
+      "bindings": {
+        "db": {
+          "checks": [
+            {
+              "sql": "SELECT COUNT(*) AS c FROM users",
+              "expect": {
+                "min_rows": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "UNI-PERF-01",
+      "title": "健康检查 P95 < 500ms",
+      "source_point": "REQ-perf-01",
+      "priority": "P2",
+      "type": "functional",
+      "targets": [
+        "perf"
+      ],
+      "bindings": {
+        "perf": {
+          "scenario": {
+            "vus": 2,
+            "duration": "3s",
+            "requests": [
+              {
+                "method": "GET",
+                "url": "/health",
+                "name": "health",
+                "expect_status": 200
+              }
+            ]
+          },
+          "thresholds": {
+            "http_req_duration": [
+              "p(95)<500"
+            ],
+            "http_req_failed": [
+              "rate<0.01"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

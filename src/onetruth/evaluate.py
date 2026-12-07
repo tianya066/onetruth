@@ -33,6 +33,7 @@ DOCS = (
     "docs/AI_CAPABILITIES.md",
     "docs/MINIPROGRAM.md",
     "docs/PERFORMANCE.md",
+    "docs/UNIFIED_CASES.md",
     "docs/RELEASE_NOTES.md",
     "docs/HOMEPAGE.md",
     "docs/INDEX.md",

@@ -5,6 +5,29 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-07
+
+### Added
+- **统一用例模型**（`unified.py`）：一条用例声明 `targets` + `bindings.<target>`，编译成各端原生格式。
+  - 校验：缺 id / 重复 id / 未知端 / 空 bindings / 目标端无 steps 一律报错。
+  - 缺口语义：**没声明的端不算缺口**；**显式要求但没绑定的端**判 `NOT_RUN` 并写明原因，绝不静默跳过。
+- **跨端执行**（`unified_runner.py`）：调度 api / web / h5 / db / mp-wechat / perf 六类适配器，合并成同一份 `summary.json` 与报告。
+- **报告新增「端」列**：同一用例在不同端的结论并排展示。
+- `ott compile <file> [--targets] [--json] [--out]`：只看编译计划。
+- `ott run-unified <file> [--demo] [--targets] [--base-url] [--project] [--dsn]`：执行并出合并报告。
+- `examples/unified-demo.json`：4 条用例覆盖 5 个端，7 个投影。
+- `docs/UNIFIED_CASES.md`。
+- 单元测试 21 条（加载校验、六端投影、缺口语义、跨端合并）。
+
+### Fixed
+- 报告渲染遇到无 `path` 字段的证据（Web/性能/小程序）会 `KeyError` 崩溃；改为按证据类型分别展示（path / metrics / tool / detail）。
+- 统一执行曾在 demo 模式下让 Web/H5 跑在 API 服务上，导致假失败；现按端分别启动 API 示例与页面示例服务。
+- 编译计划的统计文案曾写成「4 条用例 × 5 个端」，实际是「4 条用例覆盖 5 个端、共 7 个投影」。
+
+### Verified
+- `ott run-unified examples/unified-demo.json --demo`：PASS=6、FAIL=1（预埋的 API 缺陷），通过率 85.7%，7 个投影覆盖 api/web/h5/db/perf。
+- 同一条「已归档任务不允许编辑」在 api 判 FAIL、在 web/h5 判 PASS，跨端差异在同一份报告可见。
+
 ## [0.8.0] - 2026-12-07
 
 ### Added
