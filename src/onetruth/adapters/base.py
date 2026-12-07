@@ -31,6 +31,7 @@ def capabilities() -> list[Capability]:
     from .db import DBAdapter
     from .h5 import H5Adapter
     from .miniprogram import MiniprogramAdapter
+    from .perf import available as perf_available
     from .web import WebAdapter
 
     caps = [
@@ -54,11 +55,13 @@ def capabilities() -> list[Capability]:
     db_available, db_reason = DBAdapter.available("sqlite:///demo.db")
     caps.append(Capability("db", "数据库只读断言（SQLite）", db_available, db_reason, ""))
 
-    mp_available, mp_reason = MiniprogramAdapter.available()
-    caps.append(Capability("mp-wechat", "微信小程序", mp_available, mp_reason,
-                           "开启开发者工具 9420 + npm i -D miniprogram-automator"))
+    mp_available, mp_reason = MiniprogramAdapter().available()
+    caps.append(Capability("mp-wechat", "微信小程序（wechatide Skills）", mp_available, mp_reason,
+                           "安装 Nightly 开发者工具后执行 wechatide 导出 Skill"))
 
-    caps.append(Capability("perf", "性能（k6）", False, "v0.6 计划", "见 docs/DEPLOYMENT.md"))
+    perf_ok, perf_reason = perf_available()
+    caps.append(Capability("perf", "性能（k6）", perf_ok, perf_reason,
+                           "winget install k6.k6 / brew install k6 / snap install k6"))
     return caps
 
 

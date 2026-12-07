@@ -31,6 +31,8 @@ DOCS = (
     "docs/DB_ASSERTIONS.md",
     "docs/ACCESSIBILITY.md",
     "docs/AI_CAPABILITIES.md",
+    "docs/MINIPROGRAM.md",
+    "docs/PERFORMANCE.md",
     "docs/RELEASE_NOTES.md",
     "docs/HOMEPAGE.md",
     "docs/INDEX.md",

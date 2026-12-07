@@ -534,18 +534,22 @@ def cmd_run_h5(args) -> int:
 
 # ----------------------------------------------------------------- mp probe
 def cmd_mp(args) -> int:
-    from .adapters.miniprogram import GUIDE, NODE_PKG, PORT, MiniprogramAdapter
+    from .adapters.miniprogram import DOC_URL, INSTALL, MiniprogramAdapter
 
-    port_open = MiniprogramAdapter.port_open()
-    automator = MiniprogramAdapter.automator_installed()
-    available, reason = MiniprogramAdapter.available()
+    adapter = MiniprogramAdapter(Path(args.project) if args.project else None)
+    st = adapter.status_snapshot()
+    available, reason = adapter.available()
+    skill_desc = st.skill.describe() if st.skill else "未找到"
 
     if args.json:
         print(json.dumps(
             {
-                "port": PORT,
-                "port_open": port_open,
-                "automator_installed": automator,
+                "wechatide": st.cli,
+                "skill": skill_desc,
+                "skill_version": st.skill.version if st.skill else None,
+                "tools": len(st.skill.tools) if st.skill else 0,
+                "logged_in": st.logged_in,
+                "pending_task": st.pending,
                 "available": available,
                 "reason": reason,
             },
@@ -554,18 +558,63 @@ def cmd_mp(args) -> int:
         ))
         return 0 if available else 3
 
-    print("微信小程序运行前置检查")
+    print("微信小程序运行前置检查（wechatide Skills）")
     print("")
-    print(f"  9420 端口：{'已开放' if port_open else '未开放'}")
-    print(f"  miniprogram-automator：{'已安装' if automator else '未安装'}")
+    print(f"  wechatide：{st.cli or '未找到'}")
+    print(f"  skill：{skill_desc}")
+    print(f"  登录态：{('已登录' if st.logged_in else '未登录') if st.logged_in is not None else '未知'}")
+    if st.pending:
+        print(f"  待处理任务：{st.pending}")
     print("")
     if available:
-        print("结论：前置齐备（执行桥接在 v0.6 提供）")
+        print("结论：前置齐备，可执行小程序用例")
         return 0
     print("结论：BLOCKED")
-    print(f"  处理：{GUIDE}")
-    print(f"  依赖：{NODE_PKG}")
+    print(f"  原因：{reason}")
+    print(f"  安装：{INSTALL}")
+    print(f"  文档：{DOC_URL}")
     return 3
+
+
+# --------------------------------------------------------------------- perf
+def cmd_perf(args) -> int:
+    from .adapters import perf
+    from .demo_server import DemoServer
+
+    cases = perf.DEMO_CASES
+    if args.cases:
+        path = Path(args.cases)
+        if not path.is_file():
+            print(f"用例文件不存在：{path}", file=sys.stderr)
+            return 2
+        cases = read_json(path, {"cases": []}).get("cases", [])
+
+    if args.demo:
+        with DemoServer() as server:
+            results = perf.run(cases, server.base_url)
+    else:
+        if not args.base_url:
+            print("缺少 --base-url（或用 --demo）。", file=sys.stderr)
+            return 2
+        results = perf.run(cases, args.base_url)
+
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+
+    if args.json:
+        print(json.dumps(
+            {"counts": counts, "results": results}, ensure_ascii=False, indent=2
+        ))
+    else:
+        for r in results:
+            print(f"  [{r['verdict']}] {r['case_id']} {r['title']} — {r['reason']}")
+        print("")
+        print("汇总：" + "，".join(f"{k}={v}" for k, v in counts.items()))
+
+    if args.expect_fail:
+        return 0
+    return 0 if counts.get("FAIL", 0) == 0 else 1
 
 
 # ----------------------------------------------------------------------- db
@@ -913,7 +962,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("mp", help="微信小程序运行前置检查（9420）")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--project", default=None, help="小程序项目目录（含 project.config.json）")
     p.set_defaults(func=cmd_mp)
+
+    p = sub.add_parser("perf", help="性能测试（k6，可选）")
+    p.add_argument("--demo", action="store_true", help="对内置示例服务压测")
+    p.add_argument("--base-url", default=None)
+    p.add_argument("--cases", default=None, help="性能用例 JSON")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--expect-fail", action="store_true")
+    p.set_defaults(func=cmd_perf)
 
     p = sub.add_parser("db", help="数据库只读断言")
     p.add_argument("--demo", action="store_true", help="用内置示例库")

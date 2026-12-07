@@ -154,17 +154,18 @@ class H5AdapterTest(unittest.TestCase):
 
 class MiniProgramProbeTest(unittest.TestCase):
     def test_probe_reports_available_boolean_and_reason(self):
-        available, reason = MiniprogramAdapter.available()
+        available, reason = MiniprogramAdapter().available()
         self.assertIsInstance(available, bool)
         self.assertTrue(reason)
 
     def test_cases_are_blocked_with_a_checklist(self):
-        results = MiniprogramAdapter.run_cases(
+        results = MiniprogramAdapter().run_cases(
             [{"id": "MP-1", "title": "x", "source_point": "REQ-mp"}]
         )
         self.assertEqual(results[0]["verdict"], "BLOCKED")
-        self.assertTrue(results[0]["checklist"])
-        self.assertIn("9420", " ".join(results[0]["checklist"]))
+        checklist = results[0]["evidence"][0]["checklist"]
+        self.assertTrue(checklist)
+        self.assertIn("wechatide", " ".join(checklist))
 
 
 class CapabilityMatrixV05Test(unittest.TestCase):

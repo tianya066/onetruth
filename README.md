@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.7.1-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.8.0-blue" alt="version"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -91,8 +91,8 @@ ott do "跑一次冒烟并给我结论" --demo
 | 数据库 | ✅ 只读 | 语法白名单 + 关键字扫描 + `mode=ro` 三层保证 |
 | 安全测试 | ✅ 非破坏性 | 13 项检查，强制授权范围门禁 |
 | 可访问性 | ✅ 静态 | 6 条规则，缺标签的控件同样无法用 `role+name` 定位 |
-| 微信小程序 | 🔶 探测就绪 | 9420 + automator 检测，缺则 `BLOCKED` 并给清单 |
-| 性能 | 🔜 计划中 | k6，结果将进同一台账 |
+| 微信小程序 | ✅ 已打通 | 官方 `wechatide` Skills（53 个工具），真机验证过开窗口 + 截图 |
+| 性能 | ✅ 已接入 | k6 阈值判定进七态；缺 k6 记 `NOT_RUN` |
 
 ```bash
 ott caps          # 你的机器上哪个端能用、为什么不能用
@@ -137,7 +137,8 @@ ott caps          # 你的机器上哪个端能用、为什么不能用
 |---|---|
 | `ott secure` | 非破坏性安全测试（必须声明授权范围） |
 | `ott a11y` | 可访问性静态检查（6 条规则） |
-| `ott mp` | 微信小程序前置探测（9420） |
+| `ott mp [--project <path>]` | 小程序前置检查：wechatide Skill、登录态、待授权任务 |
+| `ott perf --demo` | 性能测试（k6；缺则 `NOT_RUN`） |
 
 ### AI
 
@@ -272,6 +273,8 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/ADR.md](docs/ADR.md) | 关键设计决策与备选方案 |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 数据模型与不变式 |
 | [docs/MULTI_TARGET.md](docs/MULTI_TARGET.md) | 多端适配、定位降级链、新增端步骤 |
+| [docs/MINIPROGRAM.md](docs/MINIPROGRAM.md) | 微信小程序：wechatide Skills、pending/taskId、实测坑 |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | 性能测试：k6 阈值判定与结果口径 |
 | [docs/SECURITY_TESTING.md](docs/SECURITY_TESTING.md) | 安全测试授权模型与检查项 |
 | [docs/DB_ASSERTIONS.md](docs/DB_ASSERTIONS.md) | 数据库只读断言 |
 | [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | 可访问性规则 |
@@ -293,7 +296,7 @@ python scripts/preview_site.py # 用 Chromium 截图验收桌面 / 移动端
 见 [ROADMAP.md](ROADMAP.md)。下一步优先级：
 
 1. **小程序执行桥接**（miniprogram-automator）—— 多端最后一块硬骨头
-2. **性能 k6 进台账** —— 结果同样走七态
+2. ~~**性能 k6 进台账**~~ —— v0.8 已完成
 3. **axe-core 全量规则** —— 补上静态分析不了的对比度与焦点顺序
 
 ## 参与

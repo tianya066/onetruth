@@ -111,7 +111,7 @@ class Handler(BaseHTTPRequestHandler):
 class DemoServer:
     def __init__(self, host: str = "127.0.0.1", port: int = 0):
         _seed()
-        self.httpd = ThreadingHTTPServer((host, port), Handler)
+        self.httpd = _QuietServer((host, port), Handler)
         self.port = self.httpd.server_address[1]
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
 
@@ -132,3 +132,17 @@ class DemoServer:
 
     def __exit__(self, *exc):
         self.stop()
+
+
+class _QuietServer(ThreadingHTTPServer):
+    """Benchmark clients close keep-alive sockets abruptly; that is not an error."""
+
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        import sys
+
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionResetError, BrokenPipeError, ConnectionAbortedError)):
+            return
+        super().handle_error(request, client_address)

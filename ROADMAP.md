@@ -50,9 +50,9 @@
 ## v0.6 · 团队
 
 - [x] **AI 能力线（v0.6 提前交付）**：缺陷预测、日志分析、测试数据构造、结构化评审、AI 评审增强、智能回归推荐、SkillOpt
+- [x] **v0.8**：微信小程序（wechatide Skills）+ 性能 k6
 - [ ] 权限、审计、报告分享
 - [ ] Postgres 存储、并发调度
-- [ ] 小程序执行桥接（miniprogram-automator）
 - [ ] axe-core 全量可访问性规则
 
 ## v0.7 · 团队

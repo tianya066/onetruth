@@ -5,6 +5,32 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-07
+
+### Added
+- **微信小程序执行桥接（官方 wechatide Skills）**
+  - 自动发现并解析 `wechatide-tools/references/tools.yaml`（实测为 JSON），共 53 个工具。
+  - **工具名与参数强校验**：不在注册表中的工具直接拒绝；缺必填、多传未知参数都报错。
+  - 建模真实交互：需要人操作的动作返回 `status=pending` + `taskId`，判为 `BLOCKED` 并提示去授权；`ONETRUTH_MP_POLL_SECONDS` 可自动轮询。
+  - 兼容两种信封：成功 `{ok:true,result:{...}}` 与失败 `{ok:false,message}`。
+  - 图片证据按**文件头**校正扩展名（工具实际返回 JPEG，即使路径写 `.png`）。
+- **性能测试（k6）**
+  - `build_script` 把声明式场景编译成 k6 脚本；`evaluate` 解析 `--summary-export`。
+  - 兼容 k6 v2 扁平结构与旧版嵌套 `values`；**优先采信 k6 自己的 thresholds 判定**（`true` = 击穿，对应退出码 99）。
+  - 缺 k6 时全部 `NOT_RUN` 并给出三平台安装命令，绝不伪造通过。
+  - `ott perf --demo`、`ott perf --base-url ... --cases perf.json`。
+- `docs/MINIPROGRAM.md`、`docs/PERFORMANCE.md`。
+- 单元测试 28 条（工具注册表校验、信封解析、pending 语义、图片嗅探、k6 脚本生成与阈值判定）。
+
+### Fixed
+- 小程序前置检查在 skill 缺失时仍报「前置齐备」——现要求 `wechatide` + skill + 登录态三者齐备。
+- `ott perf --json` 混有人类可读前缀；改为纯 JSON。
+- 示例 HTTP 服务在压测收尾时刷 `ConnectionResetError` 堆栈；改为静默处理（客户端断连不是错误）。
+
+### Verified
+- 在本机对真实小程序项目（appid `wxd893e5f180c69b75`）验证：`check_wechatide_status` 成功、`open_project_window` 返回 `winId=s1`、`simulator_screenshot` 输出 319×691 真实画面。
+- 本机安装 k6 v2.4.0：`ott perf --demo` 判 `PASS`；把阈值改为 `p(95)<0.0001` 后判 `FAIL`（击穿）。
+
 ## [0.7.1] - 2026-12-07
 
 ### Added

@@ -142,10 +142,39 @@ jobs:
           python - <<'PY'
           import json
           d = json.load(open("/tmp/mp.json", encoding="utf-8"))
-          assert isinstance(d["port_open"], bool)
+          assert "wechatide" in d and "skill" in d
+          assert isinstance(d["tools"], int)
           if not d["available"]:
               assert d["reason"], "不可用但没有原因"
-          print("mp probe ok:", d["available"])
+          print("mp probe ok:", d["available"], "tools:", d["tools"])
+          PY
+
+      - name: Performance adapter degrades to NOT_RUN without k6
+        run: |
+          ott perf --demo --json --expect-fail > /tmp/perf.json
+          python - <<'PY'
+          import json
+          payload = json.load(open("/tmp/perf.json", encoding="utf-8"))
+          rows = payload["results"]
+          assert rows, payload
+          verdicts = {r["verdict"] for r in rows}
+          assert verdicts <= {"PASS", "FAIL", "NOT_RUN", "BLOCKED", "OBSERVATION"}, verdicts
+          if "NOT_RUN" in verdicts:
+              assert any(r.get("install") for r in rows if r["verdict"] == "NOT_RUN"), \
+                  "NOT_RUN 必须给出安装指引"
+          print("perf ok:", verdicts)
+          PY
+
+      - name: Capability matrix now covers mini-program and performance
+        run: |
+          ott caps --json > /tmp/caps2.json
+          python - <<'PY'
+          import json
+          caps = {c["target"]: c for c in json.load(open("/tmp/caps2.json"))}
+          for target in ("mp-wechat", "perf"):
+              assert target in caps, target
+              assert caps[target]["reason"], f"{target} 没有说明"
+          print("caps v0.8 ok")
           PY
 
       - name: AI insight commands work offline
