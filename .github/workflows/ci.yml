@@ -255,8 +255,15 @@ jobs:
           assert data["kind"] == "unified"
           targets = {r["target"] for r in data["results"]}
           assert {"api", "web", "h5", "db", "perf"} <= targets, targets
-          assert data["counts"]["PASS"] >= 5, data["counts"]
           assert sum(data["counts"].values()) == data["total"]
+          # The planted API defect must be a FAIL: proves the api path really ran.
+          api = [r for r in data["results"] if r["target"] == "api"]
+          assert any(r["verdict"] == "FAIL" for r in api), api
+          # CI has no Playwright browser, so web/h5 legitimately become NOT_RUN.
+          # Every NOT_RUN must explain itself; none may be a silent skip.
+          for r in data["results"]:
+              if r["verdict"] == "NOT_RUN":
+                  assert r.get("reason"), r
           print("unified ok:", data["counts"], targets)
           PY
 
