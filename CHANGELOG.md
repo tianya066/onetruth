@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-07
+
+### Added
+- README 顶部增加 **docs · online** 徽章，直接指向在线文档站。
+- 仓库 About 已配置：Description、Website（GitHub Pages）、12 个 Topics。
+
+### Changed
+- 文档站正式上线：<https://tianya066.github.io/onetruth/>（GitHub Pages，推送 `docs/` 自动部署）。
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
