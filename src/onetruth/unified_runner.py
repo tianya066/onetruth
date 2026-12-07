@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import os
 from pathlib import Path
 
 from . import report as report_mod
@@ -37,6 +38,9 @@ def run(
     project: Path | None = None,
     dsn: str | None = None,
     mp_demo: bool = False,
+    appium_url: str | None = None,
+    appium_udid: str | None = None,
+    capture_trace: bool = False,
 ) -> dict:
     rows = plan(cases, targets)
     stats = plan_summary(rows)
@@ -96,7 +100,10 @@ def run(
                         _not_run(c["id"], c["title"], target, "缺少 base_url") for c in runnable
                     )
                     continue
-                results.extend(adapter.run_cases(runnable, target_url))
+                results.extend(adapter.run_cases(
+                    runnable, target_url, evidence_dir=run_dir,
+                    capture_trace=capture_trace or any(c.get("capture_trace") for c in runnable),
+                ))
 
             elif target == "db":
                 if dsn:
@@ -111,6 +118,18 @@ def run(
             elif target == "mp-wechat":
                 results.extend(MiniprogramAdapter(project).run_cases(runnable))
 
+            elif target in ("app-android", "app-ios"):
+                from .adapters.appium import AppiumAdapter
+
+                platform_name = "Android" if target == "app-android" else "iOS"
+                app_adapter = AppiumAdapter(
+                    platform_name,
+                    server_url=(appium_url or os.environ.get(
+                        "ONETRUTH_APPIUM_URL", "http://127.0.0.1:4723")),
+                    udid=(appium_udid or os.environ.get("ONETRUTH_APPIUM_UDID")),
+                )
+                results.extend(app_adapter.run_cases(runnable, evidence_dir=run_dir))
+
             elif target == "perf":
                 if not base_url:
                     results.extend(
@@ -118,6 +137,7 @@ def run(
                     )
                     continue
                 results.extend(perf_adapter.run(runnable, base_url))
+
     finally:
         if demo_server is not None:
             demo_server.stop()

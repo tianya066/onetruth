@@ -126,6 +126,32 @@ class CompileTest(unittest.TestCase):
         self.assertIsNone(native)
         self.assertIn("tool", missing)
 
+    def test_app_targets_preserve_native_session_and_app_bindings(self):
+        case = unified.UnifiedCase(
+            "APP-1", "Home", "REQ-APP-1", ["app-android"],
+            {"app-android": {
+                "package": "org.example.app", "activity": ".MainActivity",
+                "session": {"appium:noReset": True},
+                "steps": [{"action": "expect_text", "locate": {"accessibility_id": "home"},
+                           "value": "Home"}],
+            }},
+        )
+        native, missing = unified.compile_case(case, "app-android")
+        self.assertIsNone(missing)
+        self.assertEqual(native["package"], "org.example.app")
+        self.assertEqual(native["activity"], ".MainActivity")
+        self.assertEqual(native["session"]["appium:noReset"], True)
+
+    def test_capture_trace_option_is_preserved_in_ui_binding(self):
+        case = unified.UnifiedCase(
+            "WEB-TRACE", "trace", "REQ-WEB-1", ["web"],
+            {"web": {"capture_trace": True,
+                     "steps": [{"action": "expect_visible", "locate": {"testid": "title"}}]}},
+        )
+        native, missing = unified.compile_case(case, "web")
+        self.assertIsNone(missing)
+        self.assertTrue(native["capture_trace"])
+
 
 class PlanTest(unittest.TestCase):
     def cases(self):

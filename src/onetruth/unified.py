@@ -18,8 +18,9 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-TARGETS = ("api", "web", "h5", "db", "mp-wechat", "perf")
-KINDS = {"api": "http", "web": "page", "h5": "page", "db": "sql", "mp-wechat": "tool", "perf": "load"}
+TARGETS = ("api", "web", "h5", "app-android", "app-ios", "db", "mp-wechat", "perf")
+KINDS = {"api": "http", "web": "page", "h5": "page", "app-android": "native-app",
+         "app-ios": "native-app", "db": "sql", "mp-wechat": "tool", "perf": "load"}
 
 
 class UnifiedError(ValueError):
@@ -134,11 +135,20 @@ def compile_case(case: UnifiedCase, target: str) -> tuple[dict | None, str | Non
         "readback": case.readback,
     }
 
-    if target in ("api", "web", "h5"):
+    if target in ("api", "web", "h5", "app-android", "app-ios"):
         steps = binding.get("steps")
         if not steps:
             return None, f"{target} 绑定没有 steps"
-        return {**base, "steps": steps}, None
+        native = {**base, "steps": steps}
+        if target in ("app-android", "app-ios"):
+            # App install / state options are deliberately explicit in the binding.
+            for key in ("app", "allow_install", "session", "package", "activity", "bundle_id",
+                        "capture_source", "capture_logcat"):
+                if key in binding:
+                    native[key] = binding[key]
+        if target in ("web", "h5") and binding.get("capture_trace"):
+            native["capture_trace"] = True
+        return native, None
 
     if target == "db":
         checks = binding.get("checks")
@@ -324,6 +334,25 @@ DEMO_UNIFIED = {
                         "http_req_duration": ["p(95)<500"],
                         "http_req_failed": ["rate<0.01"],
                     },
+                }
+            },
+        },
+        {
+            "id": "UNI-APP-01",
+            "title": "APP 首屏显示首页标题",
+            "source_point": "REQ-app-01",
+            "priority": "P1",
+            "type": "functional",
+            "targets": ["app-android"],
+            "bindings": {
+                "app-android": {
+                    "session": {"appium:appPackage": "[APP_PACKAGE]",
+                                "appium:appActivity": "[APP_ACTIVITY]"},
+                    "steps": [{
+                        "action": "expect_text",
+                        "locate": {"accessibility_id": "home-title"},
+                        "value": "Home",
+                    }],
                 }
             },
         },

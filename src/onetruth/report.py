@@ -6,7 +6,9 @@ Every number in the report is recomputed from summary.json so a hand-written
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+from urllib.parse import quote
 
 from . import STATE_ZH
 from .store import meta_dir, write_json
@@ -14,7 +16,34 @@ from .store import meta_dir, write_json
 ORDER = ("PASS", "FAIL", "BLOCKED", "NOT_RUN", "OBSERVATION", "NON_DEFECT", "KNOWN_GAP")
 
 
-def render(summary: dict, project: str = "ONE TRUTH") -> str:
+def _evidence_links(evidence: list[dict], report_dir: Path | None,
+                    root: Path | None) -> str:
+    links = []
+    for item in evidence:
+        path = item.get("path")
+        if not path:
+            continue
+        label = {
+            "screenshot": "截图",
+            "playwright-trace": "Playwright Trace",
+            "app-source": "APP 页面层级",
+            "logcat": "Android logcat",
+        }.get(item.get("kind"), item.get("kind", "证据"))
+        target = Path(path)
+        if report_dir and root:
+            try:
+                resolved = target.resolve()
+                resolved.relative_to(root.resolve())
+                rel = os.path.relpath(resolved, report_dir.resolve()).replace(os.sep, "/")
+                links.append(f"[{label}]({quote(rel, safe='/-_.')})")
+                continue
+            except (OSError, ValueError):
+                pass
+        links.append(f"`{str(path).replace('|', '/')}`")
+    return " · ".join(links) if links else (f"{len(evidence)} 份" if evidence else "—")
+
+
+def render(summary: dict, project: str = "ONE TRUTH", root: Path | None = None) -> str:
     counts = summary.get("counts") or {}
     total = summary.get("total", 0)
     lines: list[str] = []
@@ -23,7 +52,8 @@ def render(summary: dict, project: str = "ONE TRUTH") -> str:
     lines.append("")
     lines.append(f"- 运行号：`{summary.get('run_id')}`")
     lines.append(f"- 完成时间：{summary.get('finished_at')}")
-    lines.append(f"- 被测地址：`{summary.get('base_url')}`")
+    if summary.get("base_url"):
+        lines.append(f"- 被测地址：`{summary.get('base_url')}`")
     lines.append(f"- 用例总数：**{total}**")
     lines.append(f"- 业务通过率：**{summary.get('pass_rate', 'N/A')}**（分母 = PASS + FAIL + OBSERVATION）")
     lines.append("")
@@ -51,7 +81,7 @@ def render(summary: dict, project: str = "ONE TRUTH") -> str:
         lines.append("|---|---|---|---|---|")
     for r in summary.get("results", []):
         evidence = r.get("evidence") or []
-        ev_cell = f"{len(evidence)} 份" if evidence else "—"
+        ev_cell = _evidence_links(evidence, meta_dir(root) / "reports" if root else None, root)
         reason = (r.get("reason") or "").replace("|", "/")
         if multi_target:
             lines.append(
@@ -75,7 +105,12 @@ def render(summary: dict, project: str = "ONE TRUTH") -> str:
             lines.append(f"- 期望来源：`{r.get('source_point') or '未标注'}`")
             for ev in r.get("evidence") or []:
                 if ev.get("path"):
-                    lines.append(f"- 证据：`{ev['path']}`")
+                    links = _evidence_links([ev], meta_dir(root) / "reports" if root else None, root)
+                    lines.append(f"- 证据：{links}")
+                    if ev.get("kind") == "screenshot" and root:
+                        rel = _evidence_links([ev], meta_dir(root) / "reports" if root else None, root)
+                        if rel.startswith("["):
+                            lines.append(f"  {rel.replace('[截图]', '![截图]')}")
                 elif ev.get("metrics"):
                     sample = ", ".join(f"{k}={v:g}" for k, v in list(ev["metrics"].items())[:6])
                     lines.append(f"- 指标：{sample}")
@@ -108,7 +143,7 @@ def render(summary: dict, project: str = "ONE TRUTH") -> str:
 
 
 def write_report(root: Path, summary: dict, project: str = "ONE TRUTH") -> Path:
-    text = render(summary, project)
+    text = render(summary, project, root)
     out_dir = meta_dir(root) / "reports"
     out_dir.mkdir(parents=True, exist_ok=True)
     md = out_dir / f"report-{summary['run_id']}.md"

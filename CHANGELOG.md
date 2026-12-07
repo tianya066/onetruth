@@ -5,6 +5,35 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-07
+
+### Changed
+- UI 截图证据 + 原生 APP（Appium）
+
+## [0.12.0] - 2026-12-07
+
+### Added
+- **原生 Android / iOS APP 测试（Appium）**：`app-android` / `app-ios` 进入统一用例 `TARGETS`，支持 Appium WebDriver 协议（session、定位、点击/输入、文本/可见性/输入值断言、截图、页面层级取证）。
+  - `click / tap / fill` 默认视为写操作，必须提供 `readback` 声明和写入后的 `expect_text / expect_visible / expect_value` 回读断言；仅坐标的写操作直接 `BLOCKED`。
+  - 安装本地 APK/IPA 需在用例中显式 `allow_install: true`；默认 `noReset=true`，不卸载、不清 App 数据。
+  - Android 支持 adb logcat 取证（限诊断行、脱敏凭证字段）；iOS 需 macOS + Xcode + XCUITest Simulator，缺前置记 `NOT_RUN`。
+  - 能力矩阵新增 `app-android` / `app-ios` 两端，缺工具/设备时如实报告原因与安装指引。
+- **Web / H5 UI 证据增强**：每条用例保存截图证据（含 SHA256），控制台错误、页面异常、网络失败（请求失败 + HTTP 4xx/5xx）作为结构化证据；Playwright Trace 默认关闭，`--capture-trace` 或用例 `capture_trace` 显式开启。
+- **报告证据链接**：失败明细中截图等证据渲染为相对报告目录的可点击链接，跨目录路径回退为原文显示，不会误生成死链。
+- `ott run-unified` 新增 `--appium-url`、`--udid`、`--capture-trace`；`ONETRUTH_APPIUM_URL` / `ONETRUTH_APPIUM_UDID` 环境变量可用。
+- `examples/unified-app-demo.json`、`docs/APP_TESTING.md`。
+- 测试：59 项专项（Appium 协议模拟、Web/H5 真实浏览器截图与 Trace、隐藏元素断言、报告链接、设备缺失门禁），全量 265 项。
+
+### Fixed
+- Web `expect_visible` 原用 `element.count()` 判断，隐藏但存在于 DOM 的元素会误判 PASS；改为 `is_visible()`。
+- Web `expect_text` 缺 `value` 时按空断言放行；现要求显式 value，缺失记 `BLOCKED`。
+- Appium 写操作回读门禁：`click/tap/fill` 只在 `case.write=true` 时才检查回读，导致带 `write: true` 的用例把所有步骤都当成写步骤；现按动作类型判定。
+
+### Verified
+- 本机 Chromium：Web/H5 截图 + SHA256 证据、Trace 显式开启、隐藏元素 `expect_visible` 判 FAIL，均实测。
+- Appium 协议模拟服务：session 创建/销毁、定位降级链、文本断言、写操作回读门禁、无设备时 `NOT_RUN`、iOS 非 macOS 平台门禁，均通过。
+- 本机无 adb / Appium / iOS 环境：`app-android` / `app-ios` 能力矩阵如实显示不可用及原因；**真机验收需接入 Android 模拟器/真机与 macOS 测试节点，尚未完成**。
+
 ## [0.11.1] - 2026-12-07
 
 ### Fixed

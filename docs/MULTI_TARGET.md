@@ -22,6 +22,9 @@ ott caps --json   # 机器读
 |---|---|---|
 | `api` | ✅ 可用 | 标准库实现，无第三方依赖 |
 | `web` | 取决于环境 | 需要 Playwright **包 + 浏览器**，缺一即 `NOT_RUN` |
+| `h5` | 取决于环境 | Playwright 移动视口 / touch context；这是浏览器模拟，不是原生 App |
+| `app-android` | 取决于环境 | Appium + UiAutomator2 + adb + 已连接并授权的设备/模拟器 |
+| `app-ios` | 取决于环境 | macOS + Xcode + Appium + XCUITest + 可用 Simulator |
 | `db` | 计划 v0.5 | 只读断言 |
 | `perf` | 计划 v0.5 | k6 |
 | `mp-wechat` | 计划 v0.5 | 开发者工具 9420 |
@@ -74,6 +77,58 @@ ott web --demo
 缺浏览器时的输出：
 
 ```
+
+UI 执行会在 `.onetruth/runs/<run-id>/<target>/<case-id>/` 保存最终截图；
+需要可回放的 Playwright Trace 时显式加 `--capture-trace`，因为 Trace 可能含页面快照与输入内容。
+Trace 按用例隔离，默认不采集。console/page error/HTTP 4xx-5xx/失败请求作为结构化证据。
+
+## 原生 Android / iOS APP
+
+OTT 通过 Appium 2 WebDriver 协议执行，不引入 Python 运行时依赖：
+
+```bash
+# Android：安装 Appium、UiAutomator2 与 Android Platform Tools 后启动 Appium
+appium --address 127.0.0.1 --port 4723
+adb devices -l
+ott run-unified examples/unified-app-demo.json --targets app-android --udid DEVICE_SERIAL
+
+# iOS：macOS + Xcode + XCUITest Simulator
+ott run-unified examples/unified-app-demo.json --targets app-ios --udid SIMULATOR_UDID
+```
+
+环境变量可替代参数：`ONETRUTH_APPIUM_URL`、`ONETRUTH_APPIUM_UDID`。
+
+最小绑定：
+
+```json
+{
+  "id": "APP-HOME-01",
+  "title": "首页标题可见",
+  "source_point": "REQ-APP-01",
+  "targets": ["app-android"],
+  "bindings": {
+    "app-android": {
+      "package": "org.example.app",
+      "activity": ".MainActivity",
+      "steps": [{
+        "action": "expect_text",
+        "locate": {"accessibility_id": "home-title"},
+        "value": "Home"
+      }]
+    }
+  }
+}
+```
+
+Locator 优先级：`accessibility_id → resource_id → text → xpath`。优先给控件稳定的
+accessibility id / content description / test tag。写操作需显式 `write: true`、`readback`
+说明与写入后的 `expect_text` / `expect_visible` / `expect_value` 断言；只提供坐标的写操作为 `BLOCKED`。
+
+默认 `noReset=true` / `fullReset=false`，不会清空数据或卸载 App。安装本地 APK/IPA 需用例显式
+声明 `app` 与 `allow_install: true`。截图与日志为本地证据；Android logcat 在限定行数内采集并做常见凭证字段脱敏。
+
+设备/driver/server 前置缺失为 `NOT_RUN`；Appium session/capability 配置问题为 `BLOCKED`；断言不符为 `FAIL`。
+这几种结果分别表达环境、执行配置和被测行为，不能合并。
 Web 适配器不可用：Playwright 包已安装，但浏览器未下载（playwright install chromium）
 这些用例将记为 NOT_RUN（不是失败）。
 ```
@@ -88,6 +143,6 @@ Web 适配器不可用：Playwright 包已安装，但浏览器未下载（playw
 
 ## 本版不覆盖
 
-- 小程序、Android、桌面端（v0.5）。
+- 桌面端原生 GUI；移动 H5 不代表原生 App。
 - 视觉匹配的真实实现（当前 `visual` 在离线 DOM 里是 alt/aria-label 近似）。
 - 录制回放与 codegen。

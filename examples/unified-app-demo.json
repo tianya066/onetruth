@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "APP-ANDROID-HOME-01",
+      "title": "Android 已安装 APP 首页标题可见",
+      "source_point": "REQ-APP-HOME-01",
+      "priority": "P1",
+      "type": "functional",
+      "targets": ["app-android"],
+      "bindings": {
+        "app-android": {
+          "package": "[APP_PACKAGE]",
+          "activity": "[APP_ACTIVITY]",
+          "steps": [
+            {"action": "expect_visible", "locate": {"accessibility_id": "home-title"}},
+            {"action": "expect_text", "locate": {"accessibility_id": "home-title"}, "value": "Home"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "APP-IOS-HOME-01",
+      "title": "iOS 已安装 APP 首页标题可见",
+      "source_point": "REQ-APP-HOME-01",
+      "priority": "P1",
+      "type": "functional",
+      "targets": ["app-ios"],
+      "bindings": {
+        "app-ios": {
+          "bundle_id": "[APP_BUNDLE_ID]",
+          "steps": [
+            {"action": "expect_visible", "locate": {"accessibility_id": "home-title"}},
+            {"action": "expect_text", "locate": {"accessibility_id": "home-title"}, "value": "Home"}
+          ]
+        }
+      }
+    }
+  ]
+}

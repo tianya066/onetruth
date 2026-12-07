@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.11.1-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.12.0-blue" alt="version"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -88,6 +88,8 @@ ott do "跑一次冒烟并给我结论" --demo
 | API / 微服务 | ✅ | 标准库实现，零第三方运行时依赖 |
 | Web | ✅ | Playwright + 定位降级链 |
 | H5 | ✅ | iPhone / Android / Tablet 设备档案（触屏 + 移动视口） |
+| 原生 Android APP | 🧪 可接入 | Appium + UiAutomator2 + adb；无设备时标记 `NOT_RUN` |
+| 原生 iOS APP | 🧪 可接入 | Appium + XCUITest + macOS/Xcode；当前 Windows 不执行真机回归 |
 | 数据库 | ✅ 只读 | 语法白名单 + 关键字扫描 + `mode=ro` 三层保证 |
 | 安全测试 | ✅ 非破坏性 | 13 项检查，强制授权范围门禁 |
 | 可访问性 | ✅ 静态 + 浏览器 | 静态 6 条；浏览器级测对比度、`tabindex`、`aria-hidden`，可选 axe-core |
@@ -119,6 +121,24 @@ ott run-unified examples/unified-demo.json --demo
 这种跨端差异正是最该被看见的事实，而不是藏在两份报告里。
 
 详见 [docs/UNIFIED_CASES.md](docs/UNIFIED_CASES.md)。
+
+### UI / 原生 APP 运行
+
+```bash
+# Web / H5 自动采集截图、console/page error、网络失败
+ott run-unified examples/unified-demo.json --targets web,h5
+
+# Trace 默认关闭（可能包含页面快照与输入内容）；需要回放时显式开启
+ott run-unified examples/unified-demo.json --targets web --capture-trace
+
+# 原生 Android：需 adb、已启动 Appium Server、UiAutomator2、授权设备/模拟器
+appium --address 127.0.0.1 --port 4723
+ott run-unified examples/unified-app-demo.json --targets app-android --udid DEVICE_SERIAL
+```
+
+原生 App 用例优先用 `accessibility_id` / `resource_id` 定位；写操作要提供回读断言。
+默认不清 App 数据；安装 APK/IPA 需在用例中显式设置 `allow_install: true`。
+当前工作机没有 `adb` / Appium，因此原生真机执行会诚实标为 `NOT_RUN`；协议模拟测试验证了适配器交互，**不等于真机验收**。
 
 ---
 
@@ -325,6 +345,7 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/ADR.md](docs/ADR.md) | 关键设计决策与备选方案 |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 数据模型与不变式 |
 | [docs/MULTI_TARGET.md](docs/MULTI_TARGET.md) | 多端适配、定位降级链、新增端步骤 |
+| [docs/APP_TESTING.md](docs/APP_TESTING.md) | Web/H5 证据、Appium Android/iOS 原生测试 |
 | [docs/UNIFIED_CASES.md](docs/UNIFIED_CASES.md) | 统一用例：一份用例编译到多端、缺口语义 |
 | [docs/CHAINS.md](docs/CHAINS.md) | 跨端串联：变量捕获与传递 |
 | [docs/TEAM_SERVER.md](docs/TEAM_SERVER.md) | 团队报告服务：令牌权限、接口、审计 |
@@ -337,7 +358,7 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/AI_CAPABILITIES.md](docs/AI_CAPABILITIES.md) | AI 能力、边界与前沿跟踪 |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 安装、环境、Docker、CI |
 | [docs/VERSIONING.md](docs/VERSIONING.md) | 版本策略与发布流程 |
-| [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **十七个版本的对外说明** |
+| [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **十八个版本的对外说明** |
 | [docs/HOMEPAGE.md](docs/HOMEPAGE.md) | 官网 / 落地页文案母本 |
 
 ```bash

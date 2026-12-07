@@ -54,6 +54,18 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/hidden":
+            body_text = DEMO_HTML.replace(
+                '<div id="danger" class="btn danger" style="width:120px;height:32px">',
+                '<div id="danger" class="btn danger" style="display:none;width:120px;height:32px">',
+            )
+            body = body_text.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         # A detail route that echoes the id, so cross-target chains can prove
         # that a value created via the API actually reached the page.
         if path.startswith("/tasks/"):

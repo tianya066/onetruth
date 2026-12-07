@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import unittest
+import tempfile
+from pathlib import Path
 
 from onetruth.adapters import base as adapter_base
 from onetruth.adapters.dom import Dom
@@ -88,7 +90,7 @@ class AdapterTest(unittest.TestCase):
     def test_capability_matrix_names_every_target(self):
         caps = adapter_base.capabilities()
         targets = {c.target for c in caps}
-        for expected in ("api", "web", "db", "perf", "mp-wechat"):
+        for expected in ("api", "web", "h5", "app-android", "app-ios", "db", "perf", "mp-wechat"):
             self.assertIn(expected, targets)
 
     def test_unusable_target_yields_a_verdict_not_a_crash(self):
@@ -131,6 +133,68 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(by_id[case_id]["verdict"], "PASS", by_id[case_id]["reason"])
         # A write with only coordinates must be refused, not clicked.
         self.assertEqual(by_id["LOC-WRITE-COORD-06"]["verdict"], "BLOCKED")
+
+    @unittest.skipUnless(WebAdapter.available()[0], "未安装浏览器，跳过真实浏览器证据验证")
+    def test_real_ui_run_saves_hashed_screenshot_without_trace_by_default(self):
+        from onetruth.demo_web import WebDemoServer
+
+        cases = [{
+            "id": "UI-EVIDENCE-01", "title": "首页标题可见", "source_point": "REQ-UI-01",
+            "steps": [{"action": "expect_visible", "locate": {"testid": "save"}}],
+        }]
+        with tempfile.TemporaryDirectory() as tmp, WebDemoServer() as server:
+            results = WebAdapter().run_cases(cases, server.base_url, evidence_dir=Path(tmp))
+            self.assertEqual(results[0]["verdict"], "PASS", results[0]["reason"])
+            evidence = results[0]["evidence"]
+            shot = next(item for item in evidence if item.get("kind") == "screenshot")
+            self.assertTrue(Path(shot["path"]).is_file())
+            self.assertEqual(len(shot["sha256"]), 64)
+            self.assertFalse(any(item.get("kind") == "playwright-trace" for item in evidence))
+
+    @unittest.skipUnless(WebAdapter.available()[0], "未安装浏览器，跳过真实 Playwright Trace 验证")
+    def test_trace_is_created_only_when_explicitly_requested(self):
+        from onetruth.demo_web import WebDemoServer
+
+        cases = [{
+            "id": "UI-TRACE-01", "title": "页面标题可见", "source_point": "REQ-UI-02",
+            "steps": [{"action": "expect_visible", "locate": {"testid": "save"}}],
+        }]
+        with tempfile.TemporaryDirectory() as tmp, WebDemoServer() as server:
+            result = WebAdapter().run_cases(cases, server.base_url, Path(tmp), capture_trace=True)[0]
+            self.assertEqual(result["verdict"], "PASS", result["reason"])
+            trace = next(item for item in result["evidence"] if item.get("kind") == "playwright-trace")
+            self.assertTrue(Path(trace["path"]).is_file())
+            self.assertGreater(trace["bytes"], 0)
+
+    @unittest.skipUnless(WebAdapter.available()[0], "未安装浏览器，跳过真实可见性断言")
+    def test_expect_visible_fails_for_hidden_element(self):
+        from onetruth.demo_web import WebDemoServer
+
+        cases = [{
+            "id": "UI-HIDDEN-01", "title": "隐藏按钮不可见", "source_point": "REQ-UI-03",
+            "steps": [{"action": "expect_visible", "locate": {"css": "#danger"}}],
+        }]
+        with WebDemoServer() as server:
+            page_url = server.base_url + "/hidden"
+            result = WebAdapter().run_cases(cases, page_url)[0]
+        self.assertEqual(result["verdict"], "FAIL")
+
+    @unittest.skipUnless(WebAdapter.available()[0], "未安装浏览器，跳过 H5 真实设备档案验证")
+    def test_h5_run_saves_mobile_viewport_screenshot(self):
+        from onetruth.adapters.h5 import H5Adapter
+        from onetruth.demo_web import WebDemoServer
+
+        cases = [{
+            "id": "H5-EVIDENCE-01", "title": "移动端任务表单可见", "source_point": "REQ-H5-01",
+            "steps": [{"action": "expect_visible", "locate": {"testid": "save"}}],
+        }]
+        with tempfile.TemporaryDirectory() as tmp, WebDemoServer() as server:
+            result = H5Adapter("iphone").run_cases(cases, server.base_url,
+                                                    evidence_dir=Path(tmp))[0]
+            self.assertEqual(result["verdict"], "PASS", result["reason"])
+            self.assertEqual(result["device"], "iphone")
+            shot = next(item for item in result["evidence"] if item.get("kind") == "screenshot")
+            self.assertTrue(Path(shot["path"]).is_file())
 
 
 if __name__ == "__main__":

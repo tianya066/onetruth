@@ -1127,6 +1127,9 @@ def cmd_run_unified(args) -> int:
         demo=args.demo,
         project=Path(args.project) if args.project else None,
         dsn=args.dsn,
+        appium_url=args.appium_url,
+        appium_udid=args.udid,
+        capture_trace=args.capture_trace,
     )
 
     counts = summary["counts"]
@@ -1337,6 +1340,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--base-url", default=None)
     p.add_argument("--project", default=None, help="小程序项目路径")
     p.add_argument("--dsn", default=None, help="数据库 DSN（缺省用内置示例库）")
+    p.add_argument("--appium-url", default=None, help="Appium Server URL（默认 http://127.0.0.1:4723）")
+    p.add_argument("--udid", default=None, help="选定的 Android device serial / iOS Simulator UDID")
+    p.add_argument("--capture-trace", action="store_true",
+                   help="为 Web/H5 保存 Playwright Trace（会包含页面快照；Trace 默认关闭）")
     p.add_argument("--open", action="store_true")
     p.add_argument("--expect-fail", action="store_true")
     p.set_defaults(func=cmd_run_unified)

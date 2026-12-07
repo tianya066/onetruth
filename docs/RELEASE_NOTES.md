@@ -1,7 +1,7 @@
 # Release Notes · ONE TRUTH
 
 > 面向使用者的版本说明。技术细节见 [CHANGELOG.md](../CHANGELOG.md)，规划见 [ROADMAP.md](../ROADMAP.md)。
-> 当前最新：**v0.11.1**（2026-12-07）
+> 当前最新：**v0.12.0**（2026-12-07）
 
 ---
 
@@ -10,6 +10,45 @@
 从 v0.1 到 v0.6，这个项目只做了一件事：**把「测试通过」从一个说法，变成一个可以被审计的事实。**
 
 每一版都围绕同一条主线推进：先立判定纪律，再扩执行能力，最后让 AI 参与但不越权。
+
+---
+
+## v0.11 · 跑得快，也看得懂（2026-12-07）
+
+## v0.12 · UI 留证据，APP 接得上（2026-12-07）
+
+> 主题：**UI 通过必须带截图，原生 APP 缺设备就如实说。**
+
+### Web / H5：每条用例带截图证据
+
+```bash
+ott run-unified examples/unified-demo.json --targets web,h5
+```
+
+截图（含 SHA256）、console 错误、页面异常、网络失败自动留证。
+Playwright Trace 默认关闭——它可能包含页面快照与输入内容；需要回放时显式开启：
+
+```bash
+ott run-unified examples/unified-demo.json --targets web --capture-trace
+```
+
+### 原生 Android / iOS APP：Appium
+
+```bash
+appium --address 127.0.0.1 --port 4723
+ott run-unified examples/unified-app-demo.json --targets app-android --udid DEVICE_SERIAL
+```
+
+- `click / tap / fill` 默认视为写操作：必须声明 `readback` 并在写入后放一条 `expect_text / expect_visible / expect_value` 回读断言；只靠坐标的写操作直接 `BLOCKED`。
+- 默认不清 App 数据；安装 APK/IPA 需在用例中显式 `allow_install: true`。
+- 缺 adb / Appium / 设备时记 `NOT_RUN` 并写明缺什么，不伪造结果。
+
+**当前边界**：协议层已用本地模拟 Appium 服务完整验证；本机无 Android 设备、无 iOS/macOS 环境，**真机验收尚未完成**，需要接入模拟器或测试节点。
+
+### 顺手修掉的两个判定失真
+
+- Web `expect_visible`：原来检查元素存在，隐藏但留在 DOM 里的元素会误判 PASS；现在查真实可见性。
+- Appium 写操作门禁：原来只在用例标 `write: true` 时检查，导致带该标记的用例把所有步骤都当写步骤；现在按动作类型判定。
 
 ---
 
@@ -259,6 +298,7 @@ PASS=6，FAIL=1；通过率 85.7%（7 个投影）
 | 0.10.0 | 2026-12-07 | 跨端串联 + 浏览器a11y + 团队服务 |
 | 0.11.0 | 2026-12-07 | 并发调度 + 运行对比 |
 | 0.11.1 | 2026-12-07 | README 校准与版本数自检 |
+| 0.12.0 | 2026-12-07 | UI 截图证据 + 原生 APP（Appium） |
 
 > 一天九个版本听起来夸张，但每个版本都可回滚、都有测试、都有发布产物。
 > 后面会放慢节奏：**按能力交付，不按天交付。**

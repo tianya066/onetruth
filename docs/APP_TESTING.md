@@ -1,0 +1,136 @@
+# Web、H5 与原生 APP 测试
+
+## 先分清三种目标
+
+| 目标 | 被测对象 | 执行方式 | 能证明什么 |
+|---|---|---|---|
+| `web` | 桌面浏览器中的网站 | Playwright Chromium | 浏览器 DOM、交互、console、请求失败 |
+| `h5` | 手机尺寸下的网站 | Playwright 设备上下文 | 视口、UA、touch 模拟；不是原生设备验收 |
+| `app-android` | 原生 Android App | Appium + UiAutomator2 + adb | Android 原生控件与模拟器/真机交互 |
+| `app-ios` | 原生 iOS App | Appium + XCUITest + macOS/Xcode | iOS 原生控件与 Simulator/真机交互 |
+
+Web/H5 的 Chromium 手机模拟不能代替 Appium 原生 App 测试。
+
+## Web / H5 证据
+
+```bash
+ott run-unified examples/unified-demo.json --targets web,h5
+```
+
+每条用例单独建立 browser context，避免 cookies/localStorage 从前一条漏到下一条。运行目录：
+
+```text
+.onetruth/runs/<run-id>/web/<case-id>/
+  step-001-before.png
+  step-001-after.png
+  final.png
+  trace.zip                  # 仅明确开启时
+```
+
+H5 证据写到 `h5/<case-id>/`，并在证据中记录设备 profile（iPhone / Android / Tablet）。
+Browser events 收集 console error、page error、失败请求与 HTTP 4xx/5xx；URL 中常见 token/key/secret/password 查询值会遮蔽。
+
+Playwright Trace 可记录 DOM 快照与交互输入，默认关闭。仅在隔离测试数据中开启：
+
+```bash
+ott run-unified examples/unified-demo.json --targets web --capture-trace
+```
+
+或在单条 Web/H5 binding 里声明 `"capture_trace": true`。Trace 与截图保存在本地运行目录，避免把测试输入提交到 Git。
+
+## 原生 Android
+
+### 环境准备
+
+Windows：
+
+```powershell
+winget install Google.PlatformTools
+npm install --global appium
+appium driver install uiautomator2
+appium --address 127.0.0.1 --port 4723
+adb devices -l
+```
+
+设备必须显示为 `device`，并已通过 USB debugging 授权。可以使用 Android Studio Emulator 或已连接的测试手机。
+
+### 已安装 App
+
+把示例中的占位符换成目标应用的 application id 与 launcher activity：
+
+```json
+{
+  "id": "APP-HOME-01",
+  "title": "首页标题显示",
+  "source_point": "REQ-APP-01",
+  "targets": ["app-android"],
+  "bindings": {
+    "app-android": {
+      "package": "org.example.app",
+      "activity": ".MainActivity",
+      "steps": [
+        {"action": "expect_visible", "locate": {"accessibility_id": "home-title"}},
+        {"action": "expect_text", "locate": {"accessibility_id": "home-title"}, "value": "Home"}
+      ]
+    }
+  }
+}
+```
+
+运行：
+
+```bash
+ott run-unified cases.json --targets app-android --udid DEVICE_SERIAL
+```
+
+也可使用 `--appium-url http://127.0.0.1:4723`、`--udid DEVICE_SERIAL`，或环境变量
+`ONETRUTH_APPIUM_URL` / `ONETRUTH_APPIUM_UDID`。
+
+### 显式安装 App
+
+用例提供本机 `.apk` 时，必须加 `"allow_install": true`。成功安装后会保留设备上的 App；OTT 不会卸载它，也不会清除 app data。
+
+### 写操作与回读
+
+用例标记 `"write": true` 时，必须同时提供 `readback` 声明，并在最后一次写动作后放一条实际断言：
+
+```json
+{
+  "write": true,
+  "readback": "保存后列表显示新条目",
+  "steps": [
+    {"action": "click", "locate": {"accessibility_id": "save"}},
+    {"action": "expect_text", "locate": {"accessibility_id": "saved-item"}, "value": "新条目"}
+  ]
+}
+```
+
+只有文字说明没有执行断言时，结果为 `BLOCKED`。坐标定位不作为 Appium 定位策略；原生 UI 优先使用 accessibility id/resource id，避免设备尺寸、方向与键盘造成误点。
+
+## 原生 iOS
+
+仅 macOS 支持 XCUITest：安装 Xcode 与命令行工具，安装 Appium/XCUITest driver，并启动可用 Simulator。以下步骤需在 macOS 测试节点执行。
+
+```bash
+xcode-select --install
+npm install --global appium
+appium driver install xcuitest
+xcrun simctl list devices available
+appium --address 127.0.0.1 --port 4723
+ott run-unified cases.json --targets app-ios --udid SIMULATOR_UDID
+```
+
+binding 使用 `bundle_id` 指向已安装 App；若提供 `.app` 安装包，需显式 `allow_install: true`。
+当前工作机为 Windows，因此 iOS 示例只做编译与缺能力语义检查；真机/Simulator 执行需配置 macOS CI runner。
+
+## 七态与缺口
+
+| 情况 | 状态 |
+|---|---|
+| Appium/adb/driver/设备缺失 | `NOT_RUN`，附具体前置原因 |
+| Appium session/capability 设置不匹配 | `BLOCKED` |
+| 元素未命中或业务断言不符 | `FAIL` |
+| 执行完成且断言、截图证据到位 | `PASS` |
+| 用户显式写操作但没有可执行 readback | `BLOCKED` |
+
+本机未连接设备时，协议模拟单测只能证明 OTT 与 WebDriver 接口的交互，不构成真机行为验收。原生回归应记录设备/系统版本、App build、Appium 与 driver 版本。
