@@ -653,9 +653,17 @@ def cmd_a11y(args) -> int:
 # ------------------------------------------------------------------ predict
 def cmd_predict(args) -> int:
     from .insight.predict import load_history, predict, render as render_predict
+    from .store import find_project
     from .trace import load_cases
 
-    root = project_root()
+    root = find_project()
+    if root is None:
+        print(
+            "当前目录不在 OTT 项目内：缺陷预测需要历史运行记录。"
+            "先 ott init demo 并至少跑一次。",
+            file=sys.stderr,
+        )
+        return 2
     history = load_history(root)
     items = predict(history, load_cases(root))
     if args.json:
@@ -748,7 +756,12 @@ def cmd_regress(args) -> int:
     from .regression import recommend
     from .regression import render as render_regress
 
-    root = project_root()
+    from .store import find_project
+
+    root = find_project()
+    if root is None:
+        print("当前目录不在 OTT 项目内：先 ott init demo 或用 --path 指定项目。", file=sys.stderr)
+        return 2
     changed = [c for c in (args.changed or []) if c]
     if not changed:
         print("缺少 --changed（逗号分隔的变更文件路径）。", file=sys.stderr)
