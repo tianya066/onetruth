@@ -53,6 +53,32 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+# A deliberately inaccessible page: each block trips exactly one rule, so the
+# a11y demo shows real coverage instead of a single lucky finding.
+A11Y_DEMO_HTML = """<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>a11y demo</title></head>
+<body>
+  <h1>可访问性示例</h1>
+  <h4>跳级标题</h4>
+
+  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+
+  <form>
+    <input name="email" type="text">
+    <select name="city"><option>北京</option></select>
+    <textarea name="note"></textarea>
+  </form>
+
+  <button></button>
+  <a href="/x"></a>
+
+  <div class="btn primary">提交</div>
+</body>
+</html>
+"""
+
+
 class WebDemoServer:
     def __init__(self, host: str = "127.0.0.1", port: int = 0):
         self.httpd = ThreadingHTTPServer((host, port), Handler)

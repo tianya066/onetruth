@@ -28,11 +28,13 @@ class Capability:
 
 
 def capabilities() -> list[Capability]:
+    from .db import DBAdapter
+    from .h5 import H5Adapter
+    from .miniprogram import MiniprogramAdapter
     from .web import WebAdapter
 
     caps = [
         Capability("api", "HTTP 接口", True, "标准库 httpx 等价实现", ""),
-        Capability("db", "数据库只读断言", False, "v0.5 计划", "见 ROADMAP"),
     ]
     available, reason = WebAdapter.available()
     caps.append(
@@ -44,8 +46,19 @@ def capabilities() -> list[Capability]:
             "pip install playwright && playwright install --with-deps chromium",
         )
     )
-    caps.append(Capability("perf", "性能（k6）", False, "v0.5 计划", "见 docs/DEPLOYMENT.md"))
-    caps.append(Capability("mp-wechat", "微信小程序", False, "v0.5 计划", "开启开发者工具 9420 端口"))
+
+    h5_available, h5_reason = H5Adapter.available()
+    caps.append(Capability("h5", "移动端 H5（触屏/视口）", h5_available, h5_reason,
+                           "pip install playwright && playwright install chromium"))
+
+    db_available, db_reason = DBAdapter.available("sqlite:///demo.db")
+    caps.append(Capability("db", "数据库只读断言（SQLite）", db_available, db_reason, ""))
+
+    mp_available, mp_reason = MiniprogramAdapter.available()
+    caps.append(Capability("mp-wechat", "微信小程序", mp_available, mp_reason,
+                           "开启开发者工具 9420 + npm i -D miniprogram-automator"))
+
+    caps.append(Capability("perf", "性能（k6）", False, "v0.6 计划", "见 docs/DEPLOYMENT.md"))
     return caps
 
 

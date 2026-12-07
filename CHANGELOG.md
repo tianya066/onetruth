@@ -5,6 +5,22 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-07
+
+### Added
+- **H5 适配器**：iPhone / Android / Tablet 三套设备档案（视口、DPR、触摸、移动 UA），复用 Web 的定位链与步骤执行。
+- `ott h5 --demo --device iphone|android|tablet`：移动视口下跑同一批定位用例。
+- **数据库只读断言**（`ott db`）：`SELECT / WITH / PRAGMA / EXPLAIN` 白名单 + 写关键字扫描 + SQLite `mode=ro` 三层保证；支持 `row_count` / `min_rows` / `max_rows` / `values` / `unique` 断言。
+- **可访问性静态检查**（`ott a11y`）：6 条规则（lang、img alt、表单标签、按钮文本、标题层级、div 假按钮），支持 `--json` 与 `--strict` CI 门禁。
+- **小程序前置探测**（`ott mp`）：真实检测 9420 端口与 `miniprogram-automator`，不可用时 `BLOCKED` 并给逐条清单。
+- `docs/DB_ASSERTIONS.md`、`docs/ACCESSIBILITY.md`。
+- 内置示例库（2 个真实缺陷 + 1 条只读门禁用例）与可访问性反面示例页。
+- 测试 26 条（只读门禁 8 条、示例库 5 条、可访问性 5 条、H5 3 条、小程序 2 条、能力矩阵 2 条、DSN 1 条）。
+
+### Fixed
+- **SQLite DSN 解析**：`sqlite:///./a.db` 曾被当成绝对路径 `/a.db`，导致「数据库文件不存在」的假错误。现按 SQLAlchemy 语义区分三斜杠（相对）与四斜杠（绝对）。
+- `--json` 输出改为纯 JSON（原先混有人类可读前缀，CI 解析脆弱）。
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

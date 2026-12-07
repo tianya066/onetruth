@@ -57,6 +57,52 @@ jobs:
           ott web --demo
           test $? -eq 0
 
+      - name: H5 adapter degrades instead of crashing (no browser in CI)
+        run: |
+          ott h5 --demo --device iphone
+          test $? -eq 0
+
+      - name: DB read-only gate catches the planted defects
+        run: |
+          ott db --demo --expect-fail
+          ott db --demo --json --expect-fail > /tmp/db.json
+          python - <<'PY'
+          import json
+          payload = json.load(open("/tmp/db.json", encoding="utf-8"))
+          by_id = {r["case_id"]: r for r in payload["results"]}
+          assert by_id["DB-DUP-01"]["verdict"] == "FAIL", by_id["DB-DUP-01"]
+          assert by_id["DB-ORPHAN-02"]["verdict"] == "FAIL", by_id["DB-ORPHAN-02"]
+          assert by_id["DB-READONLY-04"]["verdict"] == "BLOCKED", by_id["DB-READONLY-04"]
+          print("db gate ok")
+          PY
+
+      - name: Accessibility rules fire on the demo page
+        run: |
+          ott a11y --demo --json > /tmp/a11y.json
+          python - <<'PY'
+          import json
+          payload = json.load(open("/tmp/a11y.json", encoding="utf-8"))
+          ids = {i["id"] for i in payload["issues"]}
+          expected = {"A11Y-LANG-01","A11Y-IMG-01","A11Y-LABEL-01",
+                      "A11Y-NAME-01","A11Y-HEAD-01","A11Y-ROLE-01"}
+          missing = expected - ids
+          if missing:
+              raise SystemExit(f"未命中规则: {missing}; got {ids}")
+          print("a11y ok:", payload["count"])
+          PY
+
+      - name: Mini-program probe reports BLOCKED instead of pretending
+        run: |
+          ott mp --json > /tmp/mp.json || true
+          python - <<'PY'
+          import json
+          d = json.load(open("/tmp/mp.json", encoding="utf-8"))
+          assert isinstance(d["port_open"], bool)
+          if not d["available"]:
+              assert d["reason"], "不可用但没有原因"
+          print("mp probe ok:", d["available"])
+          PY
+
       - name: Doctor always runs
         run: |
           ott doctor

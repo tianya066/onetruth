@@ -81,6 +81,10 @@ ott do "跑一次冒烟并给我结论" --demo
 | `ott caps [--json]` | 目标端能力矩阵（不可用项必须说明原因） |
 | `ott locator --demo` | 定位降级链验证（离线，不需要浏览器） |
 | `ott web --demo` | Web 端执行（需要 Playwright + 浏览器） |
+| `ott h5 --demo` | H5 端执行（移动视口 + 触屏，`--device iphone/android/tablet`） |
+| `ott db --demo` | 数据库只读断言（三层只读保证） |
+| `ott a11y --demo` | 可访问性静态检查（6 条规则） |
+| `ott mp` | 微信小程序前置探测（9420 端口 + automator） |
 
 每个命令在 `--help` 里都能看到，且都有等价的手工路径——**向导是入口，不是魔法**。
 
@@ -120,6 +124,19 @@ ott caps               # 哪个端能用、为什么不能用
 ```
 
 详细规则与新增端步骤见 [docs/MULTI_TARGET.md](docs/MULTI_TARGET.md)。
+
+## 数据与体验：两条容易被忽略的线
+
+```bash
+ott db --demo      # 只读断言：语法白名单 + 关键字扫描 + SQLite mode=ro
+ott a11y --demo    # 可访问性：6 条规则，缺标签的控件同样无法用 role+name 定位
+```
+
+**数据库只能读**：`DELETE FROM users` 这类语句会在执行前被拒绝（`BLOCKED`），而不是"试试看"。
+详见 [docs/DB_ASSERTIONS.md](docs/DB_ASSERTIONS.md) 与 [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)。
+
+**可访问性不是附加题**：`A11Y-LABEL-01` 命中的控件，往往正是定位链里只能靠坐标点的那个。
+修可访问性和让测试更稳定，是同一个投入。
 
 ---
 

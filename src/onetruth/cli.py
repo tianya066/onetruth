@@ -490,6 +490,166 @@ def cmd_run_web(args) -> int:
     return 0 if counts.get("FAIL", 0) == 0 else 1
 
 
+# ----------------------------------------------------------------------- h5
+def cmd_run_h5(args) -> int:
+    from .adapters.h5 import H5Adapter
+    from .demo_web import LOCATOR_DEMO, WebDemoServer
+
+    specs = {spec["id"]: spec for spec in LOCATOR_DEMO}
+    cases = [
+        {
+            "id": spec["id"],
+            "title": spec["title"],
+            "target": "h5",
+            "source_point": "REQ-h5",
+            "steps": [{"action": "expect_visible", "locate": spec["locate"]}],
+        }
+        for spec in LOCATOR_DEMO
+    ]
+
+    adapter = H5Adapter(args.device)
+    available, reason = adapter.available()
+    with WebDemoServer() as server:
+        if not available:
+            print(f"H5 适配器不可用：{reason}")
+            print("这些用例将记为 NOT_RUN（不是失败）。")
+            return 0
+        results = adapter.run_cases(cases, server.base_url)
+
+    for result in results:
+        spec = specs.get(result["case_id"], {})
+        if spec.get("expect_not_found") and result["verdict"] == "FAIL" and "未命中" in result["reason"]:
+            result["verdict"] = "PASS"
+            result["reason"] = "负向用例：元素按预期未命中"
+
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+        print(f"  [{r['verdict']}] {r['case_id']} {r['title']} — {r['reason']}")
+    print("")
+    print(f"设备：{args.device}（{H5Adapter(args.device).profile['viewport']}）")
+    print("汇总：" + "，".join(f"{k}={v}" for k, v in counts.items()))
+    return 0 if counts.get("FAIL", 0) == 0 else 1
+
+
+# ----------------------------------------------------------------- mp probe
+def cmd_mp(args) -> int:
+    from .adapters.miniprogram import GUIDE, NODE_PKG, PORT, MiniprogramAdapter
+
+    port_open = MiniprogramAdapter.port_open()
+    automator = MiniprogramAdapter.automator_installed()
+    available, reason = MiniprogramAdapter.available()
+
+    if args.json:
+        print(json.dumps(
+            {
+                "port": PORT,
+                "port_open": port_open,
+                "automator_installed": automator,
+                "available": available,
+                "reason": reason,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ))
+        return 0 if available else 3
+
+    print("微信小程序运行前置检查")
+    print("")
+    print(f"  9420 端口：{'已开放' if port_open else '未开放'}")
+    print(f"  miniprogram-automator：{'已安装' if automator else '未安装'}")
+    print("")
+    if available:
+        print("结论：前置齐备（执行桥接在 v0.6 提供）")
+        return 0
+    print("结论：BLOCKED")
+    print(f"  处理：{GUIDE}")
+    print(f"  依赖：{NODE_PKG}")
+    return 3
+
+
+# ----------------------------------------------------------------------- db
+def cmd_db(args) -> int:
+    from .adapters.db import DBAdapter
+    from .demo_db import DEMO_CASES, build
+
+    if args.demo:
+        path = build()
+        dsn = f"sqlite:///{path.as_posix()}"
+        cases = DEMO_CASES
+        banner = f"示例数据库：{path}"
+    else:
+        if not args.dsn:
+            print("缺少 --dsn（或用 --demo）。", file=sys.stderr)
+            return 2
+        dsn = args.dsn
+        if not args.cases:
+            print("缺少 --cases（用例 JSON 文件）。", file=sys.stderr)
+            return 2
+        cases = read_json(Path(args.cases), {"cases": []}).get("cases", [])
+        banner = f"数据库：{dsn}"
+
+    adapter = DBAdapter(dsn)
+    results = adapter.run_cases(cases)
+
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+
+    if args.json:
+        print(json.dumps(
+            {"ok": counts.get("FAIL", 0) == 0, "counts": counts, "results": results},
+            ensure_ascii=False,
+            indent=2,
+        ))
+    else:
+        print(banner)
+        for r in results:
+            print(f"  [{r['verdict']}] {r['case_id']} {r['title']} — {r['reason']}")
+        print("")
+        print("汇总：" + "，".join(f"{k}={v}" for k, v in counts.items()))
+
+    if args.expect_fail:
+        return 0
+    return 0 if counts.get("FAIL", 0) == 0 else 1
+
+
+# --------------------------------------------------------------------- a11y
+def cmd_a11y(args) -> int:
+    from . import accessibility
+    from .adapters.dom import Dom
+    from .demo_web import A11Y_DEMO_HTML
+
+    if args.file:
+        path = Path(args.file)
+        if not path.is_file():
+            print(f"文件不存在：{path}", file=sys.stderr)
+            return 2
+        dom = Dom.from_file(path)
+        label = str(path)
+    else:
+        dom = Dom(A11Y_DEMO_HTML)
+        label = "内置可访问性示例页"
+
+    issues = accessibility.check(dom)
+    if args.json:
+        print(json.dumps(
+            {"target": label, "count": len(issues), "issues": [i.as_dict() for i in issues]},
+            ensure_ascii=False,
+            indent=2,
+        ))
+    else:
+        print(f"检查对象：{label}")
+        print("")
+        print(accessibility.render(issues))
+        print("")
+        print("说明：这是静态检查，不含真实浏览器下的 axe-core 规则（v0.6）。")
+    if args.strict:
+        high = [i for i in issues if i.severity == "high"]
+        return 1 if high else 0
+    return 0
+
+
 # ---------------------------------------------------------------- entrypoint
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -578,6 +738,34 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("web", help="Web 端用例执行（需要 Playwright）")
     p.add_argument("--demo", action="store_true", help="用内置示例页")
     p.set_defaults(func=cmd_run_web)
+
+    p = sub.add_parser("h5", help="H5 端用例执行（移动视口 + 触屏）")
+    p.add_argument("--demo", action="store_true", help="用内置示例页")
+    p.add_argument("--device", choices=("iphone", "android", "tablet"), default="iphone")
+    p.set_defaults(func=cmd_run_h5)
+
+    p = sub.add_parser("mp", help="微信小程序运行前置检查（9420）")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_mp)
+
+    p = sub.add_parser("db", help="数据库只读断言")
+    p.add_argument("--demo", action="store_true", help="用内置示例库")
+    p.add_argument("--dsn", default=None, help="sqlite:///path.db")
+    p.add_argument("--cases", default=None, help="用例 JSON 文件")
+    p.add_argument("--json", action="store_true")
+    p.add_argument(
+        "--expect-fail",
+        action="store_true",
+        help="断言失败也返回 0（示例/CI 用：失败是被测对象）",
+    )
+    p.set_defaults(func=cmd_db)
+
+    p = sub.add_parser("a11y", help="可访问性静态检查")
+    p.add_argument("--demo", action="store_true", help="用内置示例页")
+    p.add_argument("--file", default=None, help="本地 HTML 文件")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--strict", action="store_true", help="有 high 级问题时非零退出")
+    p.set_defaults(func=cmd_a11y)
 
     return parser
 

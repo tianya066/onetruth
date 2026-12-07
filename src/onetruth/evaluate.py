@@ -27,6 +27,8 @@ DOCS = (
     "docs/SECURITY_TESTING.md",
     "docs/DEPLOYMENT.md",
     "docs/MULTI_TARGET.md",
+    "docs/DB_ASSERTIONS.md",
+    "docs/ACCESSIBILITY.md",
 )
 
 
