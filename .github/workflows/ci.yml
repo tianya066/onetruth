@@ -32,6 +32,19 @@ jobs:
       - name: Self-eval (docs / prompts / casegen / skills)
         run: ott eval
 
+      - name: Documentation site builds
+        run: |
+          ott site --out site
+          test -f site/index.html
+          test -f site/assets/architecture.svg
+          grep -q "不接受没有证据的通过" site/index.html
+          python - <<'PY'
+          import pathlib
+          pages = sorted(pathlib.Path("site").glob("*.html"))
+          assert len(pages) >= 10, len(pages)
+          print("site ok:", len(pages), "pages")
+          PY
+
       - name: Doctor
         run: |
           ott doctor

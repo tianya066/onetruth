@@ -5,6 +5,8 @@ build/
 dist/
 .venv/
 .onetruth/
+site/
+dist/assets-preview/
 .pytest_cache/
 .ruff_cache/
 *.log

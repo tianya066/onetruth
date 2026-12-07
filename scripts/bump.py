@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "pyproject.toml"
 CHANGELOG = ROOT / "CHANGELOG.md"
 README = ROOT / "README.md"
+RELEASE_NOTES = ROOT / "docs" / "RELEASE_NOTES.md"
 
 
 def current_version() -> str:
@@ -73,6 +74,22 @@ def update_readme_badge(new: str) -> bool:
     return False
 
 
+def update_release_notes(new: str) -> bool:
+    """Keep '当前最新：vX.Y.Z' honest in the user-facing release notes."""
+    if not RELEASE_NOTES.is_file():
+        return False
+    text = RELEASE_NOTES.read_text(encoding="utf-8")
+    updated = re.sub(
+        r"(当前最新：\*\*v)[0-9]+\.[0-9]+\.[0-9]+(\*\*)",
+        rf"\g<1>{new}\2",
+        text,
+    )
+    if updated != text:
+        RELEASE_NOTES.write_text(updated, encoding="utf-8")
+        return True
+    return False
+
+
 def main() -> int:
     if len(sys.argv) < 3:
         print(__doc__)
@@ -83,10 +100,13 @@ def main() -> int:
     write_version(new)
     promote_changelog(new, note)
     badge_updated = update_readme_badge(new)
+    notes_updated = update_release_notes(new)
 
     print(f"版本：{old} -> {new}")
     if badge_updated:
         print("README 版本徽章已同步")
+    if notes_updated:
+        print("RELEASE_NOTES 版本号已同步")
     print("")
     print("下一步（手动确认后执行）：")
     print("  git add -A")

@@ -795,6 +795,28 @@ def cmd_skillopt(args) -> int:
     return 0
 
 
+# --------------------------------------------------------------------- site
+def cmd_site(args) -> int:
+    from .sitegen import build
+
+    root = Path(__file__).resolve().parents[2]
+    docs_dir = root / "docs"
+    if not docs_dir.is_dir():
+        docs_dir = Path.cwd() / "docs"
+    if not docs_dir.is_dir():
+        print("找不到 docs/ 目录。", file=sys.stderr)
+        return 2
+
+    out = Path(args.out or "site").resolve()
+    written = build(docs_dir, out)
+    print(f"已生成 {len(written)} 个页面：{out}")
+    for path in written:
+        print(f"  + {path.name}")
+    if args.open:
+        _open(out / "index.html")
+    return 0
+
+
 # ---------------------------------------------------------------- entrypoint
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -952,6 +974,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-ai", action="store_true", help="只评估，不生成候选")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_skillopt)
+
+    p = sub.add_parser("site", help="生成静态文档站点（零依赖）")
+    p.add_argument("--out", default="site", help="输出目录")
+    p.add_argument("--open", action="store_true", help="生成后打开首页")
+    p.set_defaults(func=cmd_site)
 
     return parser
 

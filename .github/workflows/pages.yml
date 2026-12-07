@@ -1,0 +1,62 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "src/onetruth/sitegen.py"
+      - "scripts/build_site.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build site (zero dependencies)
+        run: python scripts/build_site.py --out site
+      - name: Sanity check the output
+        run: |
+          python - <<'PY'
+          import pathlib, sys
+          site = pathlib.Path("site")
+          pages = sorted(site.glob("*.html"))
+          if len(pages) < 10:
+              sys.exit(f"too few pages: {len(pages)}")
+          index = (site / "index.html").read_text(encoding="utf-8")
+          for must in ("ONE TRUTH", "不接受没有证据的通过", "navgroup"):
+              if must not in index:
+                  sys.exit(f"index.html missing: {must}")
+          for page in pages:
+              text = page.read_text(encoding="utf-8")
+              if "<main>" not in text or "</html>" not in text:
+                  sys.exit(f"{page} looks truncated")
+          print(f"site ok: {len(pages)} pages")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

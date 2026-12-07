@@ -33,6 +33,7 @@ DOCS = (
     "docs/AI_CAPABILITIES.md",
     "docs/RELEASE_NOTES.md",
     "docs/HOMEPAGE.md",
+    "docs/INDEX.md",
     "docs/assets/logo.svg",
     "docs/assets/architecture.svg",
 )

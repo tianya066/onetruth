@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.6.3-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.7.0-blue" alt="version"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -154,6 +154,7 @@ ott caps          # 你的机器上哪个端能用、为什么不能用
 | 命令 | 作用 |
 |---|---|
 | `ott eval` | 自检：文档 / 提示词 / 用例不变式 / skill 结构 |
+| `ott site` | 生成静态文档站点（零依赖） |
 
 ---
 
@@ -261,8 +262,11 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 
 ## 文档
 
+在线文档站：`ott site` 本地生成，或访问 GitHub Pages（开启后自动部署）。
+
 | 文档 | 内容 |
 |---|---|
+| [docs/INDEX.md](docs/INDEX.md) | 文档站首页 |
 | [docs/PRD.md](docs/PRD.md) | 产品定义、范围、验收标准 |
 | [docs/ADR.md](docs/ADR.md) | 关键设计决策与备选方案 |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 数据模型与不变式 |
@@ -275,6 +279,11 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/VERSIONING.md](docs/VERSIONING.md) | 版本策略与发布流程 |
 | [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **九个版本的对外说明** |
 | [docs/HOMEPAGE.md](docs/HOMEPAGE.md) | 官网 / 落地页文案母本 |
+
+```bash
+ott site --out site --open     # 本地生成并打开文档站（零依赖）
+python scripts/preview_site.py # 用 Chromium 截图验收桌面 / 移动端
+```
 
 ---
 
