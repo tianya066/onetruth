@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-07
+
+### Fixed
+- **CI 顺序**：`ott predict` / `ott regress` 等依赖项目状态的检查在 `ott init demo` 之前执行，导致 CI 红。
+  现统一为「先 init + run，再跑依赖历史的检查」。
+- **CLI 降级**：`ott predict` / `ott regress` 在非项目目录下曾抛 `SystemExit`；现返回可读提示与退出码 2。
+
 ## [0.6.0] - 2026-12-07
 
 ### Added
