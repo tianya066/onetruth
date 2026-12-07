@@ -34,6 +34,17 @@ class DoctorTest(unittest.TestCase):
 
 
 class EvaluateTest(unittest.TestCase):
+    def test_chinese_number_parser(self):
+        self.assertEqual(evaluate._cn_number("十六"), 16)
+        self.assertEqual(evaluate._cn_number("十"), 10)
+        self.assertEqual(evaluate._cn_number("九"), 9)
+        self.assertEqual(evaluate._cn_number("二十"), 20)
+        self.assertEqual(evaluate._cn_number("16"), 16)
+
+    def test_release_count_matches_readme(self):
+        result = evaluate.check_release_count()
+        self.assertTrue(result.ok, result.detail)
+
     def test_prompts_registry_ships_with_the_package(self):
         """Regression: registry.json was once left out of package-data."""
         from onetruth.prompts import PROMPT_DIR, load_registry

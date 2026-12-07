@@ -90,6 +90,39 @@ def update_release_notes(new: str) -> bool:
     return False
 
 
+VERSION_ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.M)
+README_COUNT = re.compile(r"\*\*[一二三四五六七八九十百零\d]+个版本的对外说明\*\*")
+CN_DIGITS = "零一二三四五六七八九"
+
+
+def chinese_number(n: int) -> str:
+    if n < 10:
+        return CN_DIGITS[n]
+    if n == 10:
+        return "十"
+    if n < 20:
+        return "十" + CN_DIGITS[n - 10]
+    if n < 100:
+        tens, ones = divmod(n, 10)
+        return CN_DIGITS[tens] + "十" + (CN_DIGITS[ones] if ones else "")
+    return str(n)
+
+
+def update_readme_version_count() -> bool:
+    """Keep 「N 个版本的对外说明」 in sync with the actual table row count."""
+    if not (README.is_file() and RELEASE_NOTES.is_file()):
+        return False
+    rows = len(VERSION_ROW.findall(RELEASE_NOTES.read_text(encoding="utf-8")))
+    if not rows:
+        return False
+    text = README.read_text(encoding="utf-8")
+    updated = README_COUNT.sub(f"**{chinese_number(rows)}个版本的对外说明**", text)
+    if updated != text:
+        README.write_text(updated, encoding="utf-8")
+        return True
+    return False
+
+
 def main() -> int:
     if len(sys.argv) < 3:
         print(__doc__)
@@ -101,12 +134,15 @@ def main() -> int:
     promote_changelog(new, note)
     badge_updated = update_readme_badge(new)
     notes_updated = update_release_notes(new)
+    count_updated = update_readme_version_count()
 
     print(f"版本：{old} -> {new}")
     if badge_updated:
         print("README 版本徽章已同步")
     if notes_updated:
         print("RELEASE_NOTES 版本号已同步")
+    if count_updated:
+        print("README 版本数已同步")
     print("")
     print("下一步（手动确认后执行）：")
     print("  git add -A")

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.11.0-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.11.1-blue" alt="version"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -90,9 +90,11 @@ ott do "跑一次冒烟并给我结论" --demo
 | H5 | ✅ | iPhone / Android / Tablet 设备档案（触屏 + 移动视口） |
 | 数据库 | ✅ 只读 | 语法白名单 + 关键字扫描 + `mode=ro` 三层保证 |
 | 安全测试 | ✅ 非破坏性 | 13 项检查，强制授权范围门禁 |
-| 可访问性 | ✅ 静态 | 6 条规则，缺标签的控件同样无法用 `role+name` 定位 |
+| 可访问性 | ✅ 静态 + 浏览器 | 静态 6 条；浏览器级测对比度、`tabindex`、`aria-hidden`，可选 axe-core |
 | 微信小程序 | ✅ 已打通 | 官方 `wechatide` Skills（53 个工具），真机验证过开窗口 + 截图 |
 | 性能 | ✅ 已接入 | k6 阈值判定进七态；缺 k6 记 `NOT_RUN` |
+| 跨端串联 | ✅ | `ott chain`：上一步的结果喂给下一步（`save` / `{{var}}`） |
+| 团队协作 | ✅ | `ott serve`：只读 / 上报双令牌 + HTML 报告站 + 审计日志 |
 
 ```bash
 ott caps          # 你的机器上哪个端能用、为什么不能用
@@ -120,6 +122,30 @@ ott run-unified examples/unified-demo.json --demo
 
 ---
 
+## 跑完之后
+
+**看变化**（修复了什么、坏了什么）：
+
+```bash
+ott diff            # 最近两次
+ott diff --strict   # 有回归就非零退出，可做 CI 门禁
+```
+
+```
+结论：无回归，仍有 2 条未通过
+回归 / 修复 / 仍未通过 / 状态变化 / 新增 / 消失
+```
+
+**给团队看**：
+
+```bash
+ott serve           # 只读 / 上报双令牌 + 审计日志，默认只监听 127.0.0.1
+```
+
+详见 [docs/RUNS.md](docs/RUNS.md) 与 [docs/TEAM_SERVER.md](docs/TEAM_SERVER.md)。
+
+---
+
 ## 命令
 
 按用途分组，完整参数见 `ott <command> --help`。
@@ -138,12 +164,13 @@ ott run-unified examples/unified-demo.json --demo
 | 命令 | 作用 |
 |---|---|
 | `ott casegen [--depth] [--accept]` | 生成用例草稿；`--accept` 评审后入库 |
-| `ott run [--demo] [--base-url]` | 执行并落证据 |
-| `ott run --workers 4` | 并发执行（只并行读用例，写用例串行） |
-| `ott diff [--base] [--head]` | 对比两次运行：修复 / 回归 / 仍未通过 |
+| `ott run [--demo] [--base-url] [--workers N]` | 执行并落证据；`--workers` 只并行读用例，写用例串行 |
 | `ott web --demo` / `ott h5 --demo` | Web / H5 端执行 |
 | `ott db --demo` | 数据库只读断言 |
 | `ott locator --demo` | 定位降级链验证（离线，不需要浏览器） |
+| `ott compile <cases>` | 把统一用例编译成各端原生用例（只看计划） |
+| `ott run-unified <cases>` | **一份用例跨端执行**，合并成一份台账 |
+| `ott chain <file>` | **跨端串联**：上一步的结果喂给下一步 |
 
 ### 判定与报告
 
@@ -151,7 +178,9 @@ ott run-unified examples/unified-demo.json --demo
 |---|---|
 | `ott report [--print]` | 从台账渲染报告 |
 | `ott trace` | 断链检查：无用例来源 / 无证据 PASS / 写操作无 readback，一律报错退出 |
+| `ott diff [--base] [--head]` | 对比两次运行：修复 / 回归 / 仍未通过 / 新增 / 消失 |
 | `ott do "<目标>"` | 测试 agent：AI 选动作，台账定真值 |
+| `ott serve` | 团队报告服务（只读 / 上报令牌 + 审计日志） |
 
 ### 安全与质量
 
@@ -162,10 +191,6 @@ ott run-unified examples/unified-demo.json --demo
 | `ott a11y --url <url>` | 浏览器级审计（对比度 / tabindex / aria-hidden；设 `ONETRUTH_AXE_PATH` 可加载 axe-core） |
 | `ott mp [--project <path>]` | 小程序前置检查：wechatide Skill、登录态、待授权任务 |
 | `ott perf --demo` | 性能测试（k6；缺则 `NOT_RUN`） |
-| `ott compile <cases>` | 把统一用例编译成各端原生用例（只看计划） |
-| `ott run-unified <cases>` | **一份用例跨端执行**，合并成一份台账 |
-| `ott chain <file>` | **跨端串联**：上一步的结果喂给下一步 |
-| `ott serve` | 团队报告服务（只读 / 上报令牌 + 审计日志） |
 
 ### AI
 
@@ -217,11 +242,11 @@ Agent 只能选择动作（ingest / casegen / run / triage / report / secure / f
               ↓
 生成 + 评审  规则草稿（AI 可选）→ 人工评审 → 入库
               ↓
-执行        API / Web / H5 / DB 只读 / 安全 / 可访问性
+执行        API / Web / H5 / DB 只读 / 小程序 / 性能 / 安全 / 可访问性
               ↓
 判定        七态归类 + 证据落盘 + 台账单一真源
               ↓
-输出        报告（可回算）→ 上线建议（三选一）
+输出        报告（可回算）→ 运行对比 → 团队报告站 → 上线建议（三选一）
 ```
 
 执行器是插件式的：新增一个端只需实现 `available()` + `run_cases()`，缺工具时返回 `NOT_RUN` 并写明原因。
@@ -312,7 +337,7 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/AI_CAPABILITIES.md](docs/AI_CAPABILITIES.md) | AI 能力、边界与前沿跟踪 |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 安装、环境、Docker、CI |
 | [docs/VERSIONING.md](docs/VERSIONING.md) | 版本策略与发布流程 |
-| [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **九个版本的对外说明** |
+| [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **十七个版本的对外说明** |
 | [docs/HOMEPAGE.md](docs/HOMEPAGE.md) | 官网 / 落地页文案母本 |
 
 ```bash
@@ -326,9 +351,9 @@ python scripts/preview_site.py # 用 Chromium 截图验收桌面 / 移动端
 
 见 [ROADMAP.md](ROADMAP.md)。下一步优先级：
 
-1. **小程序执行桥接**（miniprogram-automator）—— 多端最后一块硬骨头
-2. ~~**性能 k6 进台账**~~ —— v0.8 已完成
-3. **axe-core 全量规则** —— 补上静态分析不了的对比度与焦点顺序
+1. **Postgres 真实验证** —— 适配器已写，但本机没有实例，只能算「代码就绪」
+2. **证据级对比** —— 当前只对比判定与原因，还没对比截图与响应体
+3. **陌生项目试跑** —— 前面所有版本都用自己的 demo 验证，需要一次真实打磨
 
 ## 参与
 

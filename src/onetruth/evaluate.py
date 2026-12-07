@@ -217,10 +217,58 @@ def check_doc_links() -> Result:
     return Result("links", True, f"{checked} 个相对链接全部有效")
 
 
+VERSION_ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.M)
+README_COUNT = re.compile(r"\*\*([一二三四五六七八九十百零\d]+)个版本的对外说明\*\*")
+
+
+def check_release_count() -> Result:
+    """The 'N 个版本' claim in README must match the release-notes table.
+
+    A stale count is the cheapest way for a README to look abandoned, and it is
+    trivially checkable.
+    """
+    if not in_repository():
+        return Result("vcount", True, "已安装模式：版本数检查跳过")
+
+    notes = ROOT / "docs" / "RELEASE_NOTES.md"
+    readme = ROOT / "README.md"
+    if not notes.is_file() or not readme.is_file():
+        return Result("vcount", True, "缺少文件，跳过")
+
+    actual = len(VERSION_ROW.findall(notes.read_text(encoding="utf-8")))
+    match = README_COUNT.search(readme.read_text(encoding="utf-8"))
+    if not match:
+        return Result("vcount", True, "README 未声明版本数")
+
+    claimed = _cn_number(match.group(1))
+    if claimed != actual:
+        return Result(
+            "vcount", False,
+            f"README 写「{match.group(1)}个版本」，RELEASE_NOTES 实际 {actual} 行",
+        )
+    return Result("vcount", True, f"版本数一致：{actual}")
+
+
+def _cn_number(text: str) -> int:
+    digits = {"零": 0, "一": 1, "二": 2, "三": 3, "四": 4,
+              "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+    if text.isdigit():
+        return int(text)
+    if text == "十":
+        return 10
+    if "十" in text:
+        left, _, right = text.partition("十")
+        tens = digits.get(left, 1) if left else 1
+        ones = digits.get(right, 0) if right else 0
+        return tens * 10 + ones
+    return digits.get(text, -1)
+
+
 def run_all(root: Path | None = None) -> list[Result]:
     return [
         check_docs(),
         check_doc_links(),
+        check_release_count(),
         check_prompts(),
         check_casegen(),
         check_skills(),
