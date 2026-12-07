@@ -5,6 +5,26 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+
+### Added
+- **缺陷预测**（`ott predict`）：基于历史运行的失败率、不稳度、写操作、阻塞、最近失败计算风险分，每条附依据；离线可用，模型只能解释排名。
+- **日志智能分析**（`ott logs`）：时间戳/UUID/IP/十六进制/数字归一化为模板，按模板聚类，检测新模板、放大（≥3 倍且 ≥5 次）、错误级日志与单模板垄断。
+- **测试数据构造**（`ott data`）：确定性可复现（seed），正常行 + 每个字段独立的边界行（空串/最大长度/Unicode/纯空格/SQL 形状/XSS 形状）；邮箱使用 example.com 保留域，手机号使用 1380000xxxx 测试段。
+- **结构化评审**（`ott review`）：需求（不可测表述/缺异常/缺边界/缺待确认）、测试计划（缺回滚/数据/环境/完成标准）、代码 diff（eval/exec/裸 except/可变默认参数/shell=True/TLS/硬编码凭据/TODO）。
+- **AI 评审增强**（`ott review --ai`）：模型发现必须带原文引用，标 `source=ai` + `needs_review`；无引用直接丢弃；不能删除规则发现；严重度非法收敛为 medium；上限 10 条。
+- **智能回归推荐**（`ott regress`）：直接相关 + P0 冒烟 + 历史高风险（≥40 分）三信号，明确列出未选用例与原因。
+- **SkillOpt**（`ott skillopt`）：复刻「轨迹驱动编辑 + 验证门控」，仅当验证分严格提升才采纳，且候选不得删除「禁止」类硬规则；产物写 `best_skill.md`。
+- 新增提示词 `casegen`、`review` 并登记到 `prompts/registry.json`。
+- `evals/` 评测集：agent_plan / triage / casegen（rubric + behavior 两类用例）。
+- `docs/AI_CAPABILITIES.md`：四类 AI 应用、评审护栏、Agent 与回归、前沿跟踪与边界。
+- 测试 45 条（预测 6、日志 7、数据 7、评审 7、回归 4、SkillOpt 5、AI 评审增强 7、其余）。
+
+### Fixed
+- 评审发现 ID 曾由标题截断生成（出现 `CODE-shell=` 这类乱码），改为显式规则 ID。
+- 回归推荐曾把「风险分 > 0」当成高风险，导致几乎全选用例，退回「全量跑」；改为 ≥40 分。
+- SkillOpt 候选最小长度从 40 字符放宽到 20，避免误拒中文提示词。
+
 ## [0.5.0] - 2026-12-07
 
 ### Added

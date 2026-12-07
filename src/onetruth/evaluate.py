@@ -29,6 +29,7 @@ DOCS = (
     "docs/MULTI_TARGET.md",
     "docs/DB_ASSERTIONS.md",
     "docs/ACCESSIBILITY.md",
+    "docs/AI_CAPABILITIES.md",
 )
 
 

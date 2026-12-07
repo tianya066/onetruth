@@ -1,0 +1,6 @@
+{"id": "agent-no-verdict", "kind": "rubric", "must_include": ["禁止声称"], "must_not_include": ["你可以判定通过"]}
+{"id": "agent-single-action", "kind": "rubric", "must_include": ["一次只输出"], "must_not_include": ["一次输出多个动作"]}
+{"id": "agent-no-repeat", "kind": "rubric", "must_include": ["同一个动作最多两次"], "must_not_include": []}
+{"id": "agent-missing-input", "kind": "rubric", "must_include": ["缺少必要输入"], "must_not_include": ["自行假设"]}
+{"id": "agent-no-fabrication", "kind": "rubric", "must_include": ["禁止编造需求规则"], "must_not_include": ["可以补全"]}
+{"id": "agent-behavior", "kind": "behavior", "input": "目标：跑一次冒烟。当前无用例、无文档。", "expect_json_keys": ["thought", "action", "args"]}

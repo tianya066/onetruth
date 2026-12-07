@@ -7,7 +7,7 @@
       "tier": "smart",
       "output": "json",
       "inputs": ["goal", "state", "completed_actions"],
-      "guardrails": ["single_action", "never_claim_pass", "ask_when_missing_input"],
+      "guardrails": ["single_action", "never_claim_pass", "ask_when_missing_input", "max_repeat_2"],
       "owner": "onetruth"
     },
     {
@@ -16,7 +16,25 @@
       "tier": "smart",
       "output": "json",
       "inputs": ["failed_cases", "evidence", "history"],
-      "guardrails": ["no_verdict", "evidence_refs_required", "unknown_is_allowed"],
+      "guardrails": ["no_verdict", "evidence_refs_required", "unknown_is_allowed", "max_3_candidates"],
+      "owner": "onetruth"
+    },
+    {
+      "id": "casegen",
+      "version": "1",
+      "tier": "smart",
+      "output": "json",
+      "inputs": ["points", "endpoints", "depth", "existing_cases"],
+      "guardrails": ["no_invented_rules", "observable_assertions_only", "needs_review_true", "write_needs_readback"],
+      "owner": "onetruth"
+    },
+    {
+      "id": "review",
+      "version": "1",
+      "tier": "smart",
+      "output": "json",
+      "inputs": ["kind", "material"],
+      "guardrails": ["no_verdict", "quote_required", "max_10_findings", "unknown_to_open_questions"],
       "owner": "onetruth"
     }
   ]

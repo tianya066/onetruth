@@ -85,6 +85,12 @@ ott do "跑一次冒烟并给我结论" --demo
 | `ott db --demo` | 数据库只读断言（三层只读保证） |
 | `ott a11y --demo` | 可访问性静态检查（6 条规则） |
 | `ott mp` | 微信小程序前置探测（9420 端口 + automator） |
+| `ott predict` | 缺陷风险预测（基于历史，可解释） |
+| `ott logs <file>` | 日志智能分析（模板聚类 + 异常检测） |
+| `ott data` | 测试数据构造（确定性、合成数据） |
+| `ott review <file> [--ai]` | 需求 / 计划 / 代码 diff 结构化评审 |
+| `ott regress --changed <paths>` | 智能回归范围推荐 |
+| `ott skillopt <prompt>` | SkillOpt：验证门控的提示词优化 |
 
 每个命令在 `--help` 里都能看到，且都有等价的手工路径——**向导是入口，不是魔法**。
 
@@ -137,6 +143,26 @@ ott a11y --demo    # 可访问性：6 条规则，缺标签的控件同样无法
 
 **可访问性不是附加题**：`A11Y-LABEL-01` 命中的控件，往往正是定位链里只能靠坐标点的那个。
 修可访问性和让测试更稳定，是同一个投入。
+
+## AI 能力（模型可选，护栏必在）
+
+```bash
+ott predict                                      # 缺陷预测：每条分数都带依据
+ott logs app.log --baseline last-week.log        # 日志：模板聚类 + 新模板/放大
+ott data --count 10 --out fixtures.json           # 合成数据：seed 可复现
+ott review requirement.md                        # 规则评审（不需要模型）
+ott review requirement.md --ai                   # 模型补充，标「待确认」
+ott regress --changed src/order/cancel.py        # 只跑该跑的
+ott skillopt triage --apply                      # 验证分不提升就拒绝改提示词
+```
+
+三条不可越过的线：
+
+1. **AI 不判 PASS/FAIL**——判定只来自断言与证据。
+2. **AI 发现必须带原文引用**，否则丢弃；且永远标 `needs_review`。
+3. **提示词改动必须过评测集**——`ott skillopt` 只在分数严格提升时采纳（借鉴 microsoft/SkillOpt）。
+
+详见 [docs/AI_CAPABILITIES.md](docs/AI_CAPABILITIES.md)。
 
 ---
 

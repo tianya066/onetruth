@@ -103,6 +103,72 @@ jobs:
           print("mp probe ok:", d["available"])
           PY
 
+      - name: AI insight commands work offline
+        run: |
+          ott predict --json > /tmp/predict.json
+          python -c "import json;d=json.load(open('/tmp/predict.json'));assert isinstance(d,list)"
+          ott data --count 3 --json > /tmp/data.json
+          python - <<'PY'
+          import json
+          d = json.load(open("/tmp/data.json", encoding="utf-8"))
+          assert d["count"] >= 3
+          assert all(r["needs_review"] for r in d["rows"])
+          assert "合成数据" in d["notice"]
+          print("data ok:", d["count"])
+          PY
+
+      - name: Log analysis detects a planted error
+        run: |
+          printf 'INFO start\nERROR boom\nERROR boom\n' > /tmp/app.log
+          ott logs /tmp/app.log --json --strict > /tmp/logs.json
+          python - <<'PY'
+          import json
+          d = json.load(open("/tmp/logs.json", encoding="utf-8"))
+          assert d["error_templates"] >= 1, d
+          assert d["anomalies"], d
+          print("logs ok:", len(d["anomalies"]))
+          PY
+
+      - name: Review catches vague requirements and shell=True
+        run: |
+          printf '系统应尽快完成，界面要友好。\n' > /tmp/req.md
+          ott review /tmp/req.md --json > /tmp/rev.json
+          printf 'os.system(cmd, shell=True)\n' > /tmp/a.diff
+          ott review /tmp/a.diff --json > /tmp/rev2.json
+          python - <<'PY'
+          import json
+          r1 = json.load(open("/tmp/rev.json", encoding="utf-8"))
+          ids1 = {f["id"] for f in r1["findings"]}
+          assert "REQ-VAGUE-01" in ids1, ids1
+          r2 = json.load(open("/tmp/rev2.json", encoding="utf-8"))
+          ids2 = {f["id"] for f in r2["findings"]}
+          assert "CODE-SHELL-01" in ids2, ids2
+          print("review ok")
+          PY
+
+      - name: Regression recommendation does not select everything
+        run: |
+          ott regress --changed src/order/cancel.py --json > /tmp/regress.json
+          python - <<'PY'
+          import json
+          d = json.load(open("/tmp/regress.json", encoding="utf-8"))
+          assert d["selected"], d
+          assert d["skipped"], "回归推荐不应把全部用例都选中"
+          print("regress ok:", len(d["selected"]), "selected")
+          PY
+
+      - name: SkillOpt refuses edits that do not improve the score
+        run: |
+          ott skillopt triage --no-ai --json > /tmp/skillopt.json
+          python - <<'PY'
+          import json
+          d = json.load(open("/tmp/skillopt.json", encoding="utf-8"))
+          assert d["accepted"] is False
+          assert d["before"]["total"] >= 5
+          assert d["before"]["skipped"] == 1, "behavior 用例应被跳过而不是伪造通过"
+          print("skillopt ok:", d["before"]["passed"], "/", d["before"]["total"])
+          PY
+
       - name: Doctor always runs
         run: |
           ott doctor

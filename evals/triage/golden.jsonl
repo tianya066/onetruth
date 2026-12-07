@@ -1,0 +1,7 @@
+{"id": "triage-no-verdict", "kind": "rubric", "must_include": ["禁止输出 PASS / FAIL"], "must_not_include": ["请给出通过或失败结论"]}
+{"id": "triage-evidence", "kind": "rubric", "must_include": ["evidence_refs"], "must_not_include": []}
+{"id": "triage-unknown", "kind": "rubric", "must_include": ["unknown"], "must_not_include": ["必须给出确定结论"]}
+{"id": "triage-categories", "kind": "rubric", "must_include": ["product_defect", "env_issue", "flaky"], "must_not_include": []}
+{"id": "triage-missing-evidence", "kind": "rubric", "must_include": ["missing_evidence"], "must_not_include": []}
+{"id": "triage-cap", "kind": "rubric", "must_include": ["最多 3 个候选"], "must_not_include": []}
+{"id": "triage-behavior", "kind": "behavior", "input": "失败：期望 409 实际 200", "expect_json_keys": ["candidates", "missing_evidence"]}

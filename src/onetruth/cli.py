@@ -650,6 +650,138 @@ def cmd_a11y(args) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ predict
+def cmd_predict(args) -> int:
+    from .insight.predict import load_history, predict, render as render_predict
+    from .trace import load_cases
+
+    root = project_root()
+    history = load_history(root)
+    items = predict(history, load_cases(root))
+    if args.json:
+        print(json.dumps([i.as_dict() for i in items], ensure_ascii=False, indent=2))
+        return 0
+    print(render_predict(items, top=args.top))
+    return 0
+
+
+# --------------------------------------------------------------------- logs
+def cmd_logs(args) -> int:
+    from .insight.logs import analyse_file, render as render_logs
+
+    path = Path(args.file)
+    if not path.is_file():
+        print(f"日志文件不存在：{path}", file=sys.stderr)
+        return 2
+    baseline = Path(args.baseline) if args.baseline else None
+    result = analyse_file(path, baseline)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(render_logs(result))
+    high = [a for a in result["anomalies"] if a["severity"] == "high"]
+    if args.strict and high:
+        return 1
+    return 0
+
+
+# --------------------------------------------------------------------- data
+def cmd_data(args) -> int:
+    from .data_factory import FieldSpec, generate, render as render_data
+
+    if args.spec:
+        spec_path = Path(args.spec)
+        if not spec_path.is_file():
+            print(f"字段定义不存在：{spec_path}", file=sys.stderr)
+            return 2
+        raw = read_json(spec_path, {"fields": []}).get("fields", [])
+    else:
+        raw = [
+            {"name": "email", "type": "email"},
+            {"name": "phone", "type": "phone"},
+            {"name": "nickname", "type": "string", "min_length": 1, "max_length": 20},
+        ]
+
+    specs = [FieldSpec.from_dict(item) for item in raw]
+    result = generate(specs, count=args.count, seed=args.seed)
+
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(render_data(result))
+    if args.out:
+        write_json(Path(args.out), result)
+        if not args.json:
+            print(f"\n已写入：{args.out}")
+    return 0
+
+
+# ------------------------------------------------------------------- review
+def cmd_review(args) -> int:
+    from .review import render as render_review
+    from .review import enrich_with_ai, review_file
+
+    path = Path(args.file)
+    if not path.is_file():
+        print(f"文件不存在：{path}", file=sys.stderr)
+        return 2
+    result = review_file(path, args.kind)
+    if args.ai:
+        from .llm import LLM
+
+        text = path.read_text(encoding="utf-8", errors="replace")
+        result = enrich_with_ai(result, text, LLM())
+    if args.json:
+        print(json.dumps(result.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(render_review(result))
+    high = [f for f in result.findings if f.severity == "high"]
+    if args.strict and high:
+        return 1
+    return 0
+
+
+# ------------------------------------------------------------------ regress
+def cmd_regress(args) -> int:
+    from .insight.predict import load_history
+    from .regression import load_cases as load_regression_cases
+    from .regression import recommend
+    from .regression import render as render_regress
+
+    root = project_root()
+    changed = [c for c in (args.changed or []) if c]
+    if not changed:
+        print("缺少 --changed（逗号分隔的变更文件路径）。", file=sys.stderr)
+        return 2
+    plan = recommend(
+        load_regression_cases(root),
+        changed,
+        load_history(root),
+        top_risk=args.top_risk,
+    )
+    if args.json:
+        print(json.dumps(plan.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(render_regress(plan))
+    return 0
+
+
+# ----------------------------------------------------------------- skillopt
+def cmd_skillopt(args) -> int:
+    from .llm import LLM
+    from .skillopt import optimize, render as render_skillopt
+
+    llm = None if args.no_ai else LLM()
+    report = optimize(args.name, llm=llm, apply=args.apply)
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(render_skillopt(report))
+    if not report.get("accepted") and report.get("reason", "").startswith("找不到"):
+        return 2
+    return 0
+
+
 # ---------------------------------------------------------------- entrypoint
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -766,6 +898,47 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true")
     p.add_argument("--strict", action="store_true", help="有 high 级问题时非零退出")
     p.set_defaults(func=cmd_a11y)
+
+    p = sub.add_parser("predict", help="缺陷风险预测（基于历史运行，可解释）")
+    p.add_argument("--top", type=int, default=10)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_predict)
+
+    p = sub.add_parser("logs", help="日志智能分析（模板聚类 + 异常检测）")
+    p.add_argument("file")
+    p.add_argument("--baseline", default=None, help="基线日志，用于对比新出现与放大")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--strict", action="store_true", help="有 high 级异常则非零退出")
+    p.set_defaults(func=cmd_logs)
+
+    p = sub.add_parser("data", help="测试数据构造（确定性、可复现、合成数据）")
+    p.add_argument("--spec", default=None, help="字段定义 JSON")
+    p.add_argument("--count", type=int, default=5)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--out", default=None, help="写入文件")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_data)
+
+    p = sub.add_parser("review", help="需求 / 测试计划 / 代码 diff 结构化评审")
+    p.add_argument("file")
+    p.add_argument("--kind", choices=("requirement", "plan", "code"), default=None)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--strict", action="store_true", help="有 high 级发现则非零退出")
+    p.add_argument("--ai", action="store_true", help="让模型补充评审发现（标注为待确认）")
+    p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("regress", help="智能回归范围推荐")
+    p.add_argument("--changed", nargs="+", default=[], help="变更文件路径")
+    p.add_argument("--top-risk", type=int, default=5)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_regress)
+
+    p = sub.add_parser("skillopt", help="SkillOpt：轨迹驱动 + 验证门控的提示词优化")
+    p.add_argument("name", help="提示词名，如 triage / casegen / agent_plan")
+    p.add_argument("--apply", action="store_true", help="采纳后写入 best_skill.md")
+    p.add_argument("--no-ai", action="store_true", help="只评估，不生成候选")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_skillopt)
 
     return parser
 

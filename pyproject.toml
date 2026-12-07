@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "onetruth"
-version = "0.5.0"
+version = "0.6.0"
 description = "ONE TRUTH - an auditable, project-agnostic test platform and testing agent. No pass without proof."
 readme = "README.md"
 requires-python = ">=3.11"
