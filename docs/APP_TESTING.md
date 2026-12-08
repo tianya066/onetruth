@@ -54,6 +54,34 @@ adb devices -l
 
 设备必须显示为 `device`，并已通过 USB debugging 授权。可以使用 Android Studio Emulator 或已连接的测试手机。
 
+### 用第三方模拟器（以 MuMu 为例）
+
+没有真机时，MuMu、夜神、雷电等安卓模拟器都能作为 Android 目标，前提是**把它的 adb 端口接通**。关键点是模拟器「管理器在跑」不等于「安卓实例在跑」：
+
+```powershell
+$mm  = "D:\MuMuPlayer\nx_main\MuMuManager.exe"
+$adb = "D:\MuMuPlayer\nx_device\15.0\shell\adb.exe"
+
+# 1) 启动实例并等它真正起来（冷启动约 40-60 秒）
+& $mm control -v 0 launch
+& $mm info -v 0 | Select-String 'is_android_started'   # 必须是 true
+
+# 2) 让管理器接好 adb，返回里带真实端口
+& $mm adb -v 0 -c "connect"      # {"adb_host":"127.0.0.1","adb_port":16384,...}
+& $adb devices -l                # 应出现 127.0.0.1:16384  device
+
+# 3) 把模拟器自带 adb 放到 PATH 前面，避免与系统 adb 版本冲突
+$env:PATH = "D:\MuMuPlayer\nx_device\15.0\shell;$env:PATH"
+```
+
+随后按下面的方式用 `--udid 127.0.0.1:16384` 指定该设备。
+
+三点提醒：
+
+- 模拟器 ABI 常为 `x86_64`，只带 `arm64-v8a` 原生库的 APK 会装不上或运行崩溃。
+- 模拟器不是真机：性能数据、渲染与传感器行为不能作为真机结论，报告里要标注环境。
+- 多实例时端口按 `16384 + 32 × 实例号` 推算，但**以 `adb connect` 返回的 `adb_port` 为准**。
+
 ### 已安装 App
 
 把示例中的占位符换成目标应用的 application id 与 launcher activity：
