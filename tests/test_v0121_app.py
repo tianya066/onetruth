@@ -126,5 +126,24 @@ class AdbPathTest(unittest.TestCase):
                 self.assertIsNone(appium.adb_path())
 
 
+class CapabilityReasonTest(unittest.TestCase):
+    def test_capability_matrix_keeps_the_real_blocker(self):
+        """配置了 ONETRUTH_ADB_PATH 时，不能把「Appium Server 未启动」改写成「adb 未安装」。"""
+        from onetruth.adapters import base as adapter_base
+
+        def fake_capability(platform_name, server_url=appium.DEFAULT_SERVER, udid=None):
+            if platform_name == "Android":
+                return False, "Appium Server 未启动或不可达：http://127.0.0.1:4723"
+            return False, "iOS 模拟器/真机自动化需要 macOS + Xcode + WebDriverAgent"
+
+        with patch.object(appium, "capability", side_effect=fake_capability):
+            with patch.object(appium, "adb_path", return_value=r"D:\fake\adb.exe"):
+                caps = {c.target: c for c in adapter_base.capabilities()}
+
+        reason = caps["app-android"].reason
+        self.assertIn("Appium Server", reason)
+        self.assertNotIn("adb 未安装", reason)
+
+
 if __name__ == "__main__":
     unittest.main()

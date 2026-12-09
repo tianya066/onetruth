@@ -5,6 +5,18 @@
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-09
+
+### Changed
+- 修复能力矩阵误报 adb 未安装
+
+## [0.12.2] - 2026-12-09
+
+### Fixed
+- **能力矩阵误报**：`ott caps` 曾用 `shutil.which("adb")` 判断 adb，绕过了新的 `ONETRUTH_ADB_PATH`；当 Appium 已装、只是 Server 未启动时，会把真实原因改写成「adb 未安装」，误导排查方向。
+  现在直接采用 `capability()` 的真实原因链（Appium 二进制 → Server → adb → driver → 设备），不再二次改写。
+- 新增回归测试锁定该行为。
+
 ## [0.12.1] - 2026-12-09
 
 ### Changed

@@ -53,21 +53,15 @@ def capabilities() -> list[Capability]:
     caps.append(Capability("h5", "移动端 H5（触屏/视口）", h5_available, h5_reason,
                            "pip install playwright && playwright install chromium"))
 
-    # `ott caps` should remain fast and must not require the Appium server to be
-    # running merely to report that adb/Appium binaries are installed. The exact
-    # server/device readiness is checked by `ott app` / `run-unified`.
+    # `ott caps` reports the first real blocker in order: Appium binary ->
+    # Appium server -> adb -> driver -> device. Do not rewrite that reason here:
+    # doing so used to hide "server not running" behind a bogus "adb missing"
+    # when the user had configured ONETRUTH_ADB_PATH.
     app_android, app_android_reason = app_capability("Android", server_url="http://127.0.0.1:4723")
-    if "Appium Server 未启动" in app_android_reason:
-        if not __import__("shutil").which("adb"):
-            app_android_reason = "adb 未安装；winget install Google.PlatformTools"
-        else:
-            app_android_reason = "Appium Server 未启动（`appium --address 127.0.0.1 --port 4723`）；设备与 driver 会在执行前检查"
     caps.append(Capability("app-android", "原生 Android APP", app_android, app_android_reason,
                             "winget install Google.PlatformTools; npm i -g appium; "
                             "appium driver install uiautomator2"))
     app_ios, app_ios_reason = app_capability("iOS", server_url="http://127.0.0.1:4723")
-    if "Appium Server 未启动" in app_ios_reason:
-        app_ios_reason = "Appium Server 未启动（iOS 还需 macOS + Xcode + XCUITest Simulator）"
     caps.append(Capability("app-ios", "原生 iOS APP", app_ios, app_ios_reason,
                             "macOS + Xcode + Appium XCUITest driver"))
 
