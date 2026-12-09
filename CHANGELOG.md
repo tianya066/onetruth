@@ -5,6 +5,26 @@
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-09
+
+### Changed
+- APP 用例静态校验 + ONETRUTH_ADB_PATH
+
+## [0.12.1] - 2026-12-09
+
+### Added
+- **`ott app <cases>`：APP 用例静态校验**。不启动模拟器、不连接 Appium，即可检查：
+  - Android `package` + `activity` / iOS `bundle_id` 是否齐备（占位符会被判为未配置）
+  - 动作是否受支持、`expect_text` / `expect_value` 是否带 `value`
+  - 写操作是否有 `readback` 声明，且最后一次写之后有回读断言
+  - 写操作是否误用坐标定位
+  末尾只读探测环境就绪度（adb 路径 / Appium CLI / Appium Server），不启动任何程序。
+- **`ONETRUTH_ADB_PATH`**：模拟器自带的 adb 通常不在 PATH，可用该变量直接指向具体 `adb.exe`，无需改全局 PATH。
+- 测试 16 条（静态校验 13 条 + adb 路径解析 3 条），全量 281 条。
+
+### Changed
+- `ott doctor` 的 adb 缺失提示补充 `ONETRUTH_ADB_PATH` 用法。
+
 ## [0.12.0] - 2026-12-07
 
 ### Changed

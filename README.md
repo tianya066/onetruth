@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.12.0-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.12.1-blue" alt="version"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -211,6 +211,7 @@ ott serve           # 只读 / 上报双令牌 + 审计日志，默认只监听 
 | `ott a11y --url <url>` | 浏览器级审计（对比度 / tabindex / aria-hidden；设 `ONETRUTH_AXE_PATH` 可加载 axe-core） |
 | `ott mp [--project <path>]` | 小程序前置检查：wechatide Skill、登录态、待授权任务 |
 | `ott perf --demo` | 性能测试（k6；缺则 `NOT_RUN`） |
+| `ott app <file>` | **APP 用例静态校验**：不启动模拟器，检查绑定、动作、写回读与坐标禁令 |
 
 ### AI
 
@@ -358,7 +359,7 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/AI_CAPABILITIES.md](docs/AI_CAPABILITIES.md) | AI 能力、边界与前沿跟踪 |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 安装、环境、Docker、CI |
 | [docs/VERSIONING.md](docs/VERSIONING.md) | 版本策略与发布流程 |
-| [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **十八个版本的对外说明** |
+| [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **十九个版本的对外说明** |
 | [docs/HOMEPAGE.md](docs/HOMEPAGE.md) | 官网 / 落地页文案母本 |
 
 ```bash

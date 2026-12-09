@@ -11,6 +11,26 @@
 
 Web/H5 的 Chromium 手机模拟不能代替 Appium 原生 App 测试。
 
+## 先做静态校验（不需要设备）
+
+设备、Appium、模拟器都没准备好时，先把用例本身检查对：
+
+```bash
+ott app examples/unified-app-demo.json
+```
+
+它会逐条检查，**不启动模拟器、不连接 Appium**：
+
+- Android 是否声明了 `package` + `activity`（或 `app` + `allow_install`）
+- iOS 是否声明了 `bundle_id`（或 `app` + `allow_install`）
+- 动作是否支持、`expect_text` / `expect_value` 是否带 `value`
+- 写操作是否有 `readback` 声明，且最后一次写之后有回读断言
+- 坐标定位是否被用在了写操作上
+
+占位符（如 `[APP_PACKAGE]`）会被判为「未配置」，不会被当成合法值放行。这是模板和可执行用例的分界线。
+
+命令末尾还会只读探测环境就绪度（adb 路径、Appium CLI、Appium Server 是否在跑），同样不会启动任何程序。
+
 ## Web / H5 证据
 
 ```bash
@@ -113,6 +133,14 @@ ott run-unified cases.json --targets app-android --udid DEVICE_SERIAL
 
 也可使用 `--appium-url http://127.0.0.1:4723`、`--udid DEVICE_SERIAL`，或环境变量
 `ONETRUTH_APPIUM_URL` / `ONETRUTH_APPIUM_UDID`。
+
+如果 `adb` 不在 PATH（模拟器通常自带一份），用 `ONETRUTH_ADB_PATH` 指向它：
+
+```powershell
+$env:ONETRUTH_ADB_PATH = "D:\MuMuPlayer\nx_device\15.0\shell\adb.exe"
+```
+
+不需要改全局 PATH，也不会影响系统里其他 adb 版本。
 
 ### 显式安装 App
 

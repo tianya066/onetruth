@@ -383,6 +383,37 @@ jobs:
           print("diff ok:", d["headline"])
           PY
 
+      - name: APP cases validate statically without a device
+        run: |
+          python - <<'PY'
+          import json, pathlib, subprocess, sys, tempfile
+
+          sys.path.insert(0, "src")
+          from onetruth.adapters.appium import validate_case
+
+          good = {
+              "id": "APP-OK", "steps": [
+                  {"action": "click", "locate": {"accessibility_id": "save"}},
+                  {"action": "expect_text", "locate": {"accessibility_id": "done"}, "value": "ok"},
+              ],
+              "package": "com.example.demo", "activity": ".MainActivity",
+              "readback": "保存后显示 ok",
+          }
+          assert validate_case(good, "app-android") == [], validate_case(good, "app-android")
+
+          # A write with no readback must be rejected statically, not at runtime.
+          bad = dict(good)
+          bad.pop("readback")
+          problems = validate_case(bad, "app-android")
+          assert any("readback" in p for p in problems), problems
+
+          # Placeholders must not pass as real configuration.
+          placeholder = dict(good, package="[APP_PACKAGE]")
+          problems = validate_case(placeholder, "app-android")
+          assert any("占位符" in p for p in problems), problems
+          print("app static validation ok")
+          PY
+
       - name: SkillOpt refuses edits that do not improve the score
         run: |
           ott skillopt triage --no-ai --json > /tmp/skillopt.json

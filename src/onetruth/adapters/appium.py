@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import shutil
 import socket
@@ -41,8 +42,112 @@ def _configured(value) -> bool:
     return bool(text) and not (text.startswith("[") and text.endswith("]"))
 
 
+def adb_path() -> str | None:
+    """Locate adb.
+
+    Emulators ship their own adb (MuMu, Nox, LDPlayer) and it is often not on
+    PATH. `ONETRUTH_ADB_PATH` lets a project point at that exact binary instead
+    of requiring the user to mutate their global PATH.
+    """
+    override = os.environ.get("ONETRUTH_ADB_PATH")
+    if override:
+        candidate = Path(override).expanduser()
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which("adb")
+
+
 class AppiumSetupError(RuntimeError):
     """Session setup/capability issue; classify as BLOCKED, not app defect."""
+
+
+APP_ACTIONS = {
+    "click", "tap", "fill",
+    "expect_text", "expect_visible", "expect_value", "get_text",
+    "back", "screenshot",
+}
+WRITE_ACTIONS = {"click", "tap", "fill"}
+ELEMENT_ACTIONS = {
+    "click", "tap", "fill", "expect_text", "expect_visible", "expect_value", "get_text",
+}
+
+
+def validate_case(case: dict, target: str) -> list[str]:
+    """Static validation for a compiled APP case: no device, no Appium server.
+
+    This is the check that can run during code review or on a developer laptop
+    with no emulator attached. It deliberately mirrors the runtime gates, so a
+    case that passes here fails only for environment or real app reasons.
+    """
+    problems: list[str] = []
+    steps = case.get("steps") or []
+    if not steps:
+        problems.append("用例没有 steps")
+        return problems
+
+    if target == "app-android":
+        has_app = bool(case.get("app")) and bool(case.get("allow_install"))
+        session_caps = case.get("session") or {}
+        raw_package = case.get("package") or session_caps.get("appium:appPackage")
+        raw_activity = case.get("activity") or session_caps.get("appium:appActivity")
+        has_package = any(_configured(v) for v in (
+            case.get("package"), session_caps.get("appium:appPackage")))
+        has_activity = any(_configured(v) for v in (
+            case.get("activity"), session_caps.get("appium:appActivity")))
+        if has_app and not Path(str(case["app"])).expanduser().exists():
+            problems.append(f"app 安装包不存在：{case['app']}")
+        if not has_app and not (has_package and has_activity):
+            if any(isinstance(v, str) and v.strip().startswith("[") for v in (raw_package, raw_activity)):
+                problems.append("package / activity 仍是占位符，需替换为真实值")
+            else:
+                problems.append("Android 需 package + activity，或 app 安装包 + allow_install: true")
+        if case.get("app") and not case.get("allow_install"):
+            problems.append("提供了 app 安装包但未声明 allow_install: true")
+    elif target == "app-ios":
+        has_app = bool(case.get("app")) and bool(case.get("allow_install"))
+        session_caps = case.get("session") or {}
+        raw_bundle = case.get("bundle_id") or session_caps.get("appium:bundleId")
+        has_bundle = any(_configured(v) for v in (
+            case.get("bundle_id"), session_caps.get("appium:bundleId")))
+        if has_app and not Path(str(case["app"])).expanduser().exists():
+            problems.append(f"app 安装包不存在：{case['app']}")
+        if not has_app and not has_bundle:
+            if isinstance(raw_bundle, str) and raw_bundle.strip().startswith("["):
+                problems.append("bundle_id 仍是占位符，需替换为真实值")
+            else:
+                problems.append("iOS 需 bundle_id，或 app 安装包 + allow_install: true")
+    else:
+        problems.append(f"不是 APP 端：{target}")
+
+    mutations: list[int] = []
+    for index, step in enumerate(steps, start=1):
+        action = step.get("action")
+        if action not in APP_ACTIONS:
+            problems.append(f"第 {index} 步动作不支持：{action}")
+            continue
+        if action in ("expect_text", "expect_value") and "value" not in step:
+            problems.append(f"第 {index} 步 {action} 缺少 value")
+        if action in ELEMENT_ACTIONS:
+            locator = step.get("locate") or {}
+            has_semantic = any(locator.get(k) for k in
+                               ("accessibility_id", "resource_id", "text", "xpath"))
+            has_coordinate = (locator.get("coordinate") is not None
+                              or (locator.get("x") is not None and locator.get("y") is not None))
+            if not has_semantic and not has_coordinate:
+                problems.append(f"第 {index} 步缺少定位器")
+            elif not has_semantic and (step.get("write") or action in WRITE_ACTIONS):
+                problems.append(f"第 {index} 步写操作只有坐标，APP 禁止坐标定位")
+        if step.get("write") or action in WRITE_ACTIONS:
+            mutations.append(index)
+
+    if mutations:
+        if not case.get("readback"):
+            problems.append("写操作缺少 readback 声明")
+        last = mutations[-1]
+        if not any(s.get("action") in ("expect_text", "expect_visible", "expect_value")
+                   for s in steps[last:]):
+            problems.append("最后一次写操作之后没有回读断言")
+    return problems
 
 
 def _platform_key() -> str:
@@ -111,7 +216,7 @@ def _probe_server(server_url: str) -> tuple[bool, str]:
 
 
 def _adb_devices() -> list[dict]:
-    adb = shutil.which("adb")
+    adb = adb_path()
     if not adb:
         return []
     try:
@@ -175,8 +280,9 @@ def capability(platform_name: str, server_url: str = DEFAULT_SERVER,
 
     drivers = _installed_drivers(appium)
     if name == "android":
-        if not shutil.which("adb"):
-            return False, "adb 未安装；" + ANDROID_INSTALL.get(_platform_key(), ANDROID_INSTALL["linux"])
+        if not adb_path():
+            return False, ("未找到 adb：安装 " + ANDROID_INSTALL.get(_platform_key(), ANDROID_INSTALL["linux"])
+                           + "；或用 ONETRUTH_ADB_PATH 指向模拟器自带的 adb.exe")
         devices = _adb_devices()
         if not devices:
             return False, "没有已授权的 Android 设备/模拟器；`adb devices -l` 应显示 device 状态"
@@ -381,7 +487,7 @@ class AppiumAdapter:
     def _capture_logcat(self, case: dict, evidence_dir: Path | None) -> dict | None:
         if evidence_dir is None or self.target != "app-android":
             return None
-        adb = shutil.which("adb")
+        adb = adb_path()
         if not adb:
             return {"kind": "logcat", "error": "adb 未找到"}
         command = [adb]

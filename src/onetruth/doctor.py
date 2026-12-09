@@ -170,7 +170,7 @@ def collect() -> list[Check]:
         Check(
             "adb",
             OK if _which("adb") else DEGRADE,
-            _which("adb") or "未找到",
+            _which("adb") or "未找到（模拟器用户可设 ONETRUTH_ADB_PATH）",
             "Android 真机",
             "安装 platform-tools",
             {

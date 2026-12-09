@@ -1,7 +1,7 @@
 # Release Notes · ONE TRUTH
 
 > 面向使用者的版本说明。技术细节见 [CHANGELOG.md](../CHANGELOG.md)，规划见 [ROADMAP.md](../ROADMAP.md)。
-> 当前最新：**v0.12.0**（2026-12-07）
+> 当前最新：**v0.12.1**（2026-12-09）
 
 ---
 
@@ -13,7 +13,26 @@
 
 ---
 
-## v0.11 · 跑得快，也看得懂（2026-12-07）
+## v0.12.1 · 没设备也能先把用例查对（2026-12-09）
+
+> 主题：**能静态查出来的错误，不要留到真机上才发现。**
+
+```bash
+ott app examples/unified-app-demo.json
+```
+
+不启动模拟器、不连接 Appium，就能查出：
+
+- Android 缺 `package`/`activity`、iOS 缺 `bundle_id`
+- 占位符没替换（`[APP_PACKAGE]` 这类不会被当成合法值）
+- `expect_text`/`expect_value` 忘了写 `value`
+- 写操作没有 `readback`，或写完没有回读断言
+- 写操作只有坐标
+
+末尾只读探测 adb / Appium CLI / Appium Server 是否就绪，同样不启动任何程序。
+配合 `ONETRUTH_ADB_PATH`，模拟器自带的 adb 不用进全局 PATH 也能用。
+
+---
 
 ## v0.12 · UI 留证据，APP 接得上（2026-12-07）
 
@@ -299,6 +318,7 @@ PASS=6，FAIL=1；通过率 85.7%（7 个投影）
 | 0.11.0 | 2026-12-07 | 并发调度 + 运行对比 |
 | 0.11.1 | 2026-12-07 | README 校准与版本数自检 |
 | 0.12.0 | 2026-12-07 | UI 截图证据 + 原生 APP（Appium） |
+| 0.12.1 | 2026-12-09 | APP 用例静态校验 + ONETRUTH_ADB_PATH |
 
 > 一天九个版本听起来夸张，但每个版本都可回滚、都有测试、都有发布产物。
 > 后面会放慢节奏：**按能力交付，不按天交付。**

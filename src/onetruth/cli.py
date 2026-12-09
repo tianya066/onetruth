@@ -1102,6 +1102,71 @@ def cmd_diff(args) -> int:
     return 0
 
 
+def cmd_app(args) -> int:
+    """APP 用例静态校验：不启动模拟器、不连 Appium，也能查出配置问题。"""
+    from . import unified
+    from .adapters import appium
+
+    path = Path(args.file)
+    try:
+        cases = unified.load(path)
+    except unified.UnifiedError as exc:
+        print(f"用例文件有误：{exc}", file=sys.stderr)
+        return 2
+
+    wanted = set(args.targets or ("app-android", "app-ios"))
+    rows: list[dict] = []
+    failures = 0
+    for case in cases:
+        for target in case.targets:
+            if target not in wanted:
+                continue
+            native, missing = unified.compile_case(case, target)
+            if native is None:
+                problems = [missing or "编译失败"]
+            else:
+                problems = appium.validate_case(native, target)
+            rows.append({"case_id": case.id, "title": case.title, "target": target,
+                         "ok": not problems, "problems": problems})
+            if problems:
+                failures += 1
+
+    env = {
+        "adb": appium.adb_path(),
+        "appium": shutil.which("appium"),
+        "appium_server": appium._probe_server(
+            os.environ.get("ONETRUTH_APPIUM_URL", appium.DEFAULT_SERVER))[0],
+    }
+
+    if args.json:
+        print(json.dumps({"ok": failures == 0, "rows": rows, "env": env},
+                         ensure_ascii=False, indent=2))
+        return 0 if failures == 0 else 1
+
+    print("APP 用例静态校验（不启动模拟器、不连接 Appium）")
+    print("")
+    if not rows:
+        print("没有 APP 端用例。")
+    else:
+        print("| 用例 | 端 | 结果 | 问题 |")
+        print("|---|---|---|---|")
+        for row in rows:
+            issues = "；".join(row["problems"]) if row["problems"] else "—"
+            print(f"| `{row['case_id']}` | {row['target']} | "
+                  f"{'OK' if row['ok'] else '**FAIL**'} | {issues} |")
+    print("")
+    print("环境就绪度（只读探测，不会启动任何程序）：")
+    print(f"  adb：{env['adb'] or '未找到（可设 ONETRUTH_ADB_PATH）'}")
+    print(f"  Appium CLI：{env['appium'] or '未安装'}")
+    print(f"  Appium Server：{'可连接' if env['appium_server'] else '未运行'}")
+    print("")
+    if failures:
+        print(f"结论：{failures} 个投影未通过静态校验")
+        return 1
+    print("结论：静态校验全部通过。真机/模拟器执行前仍会复查设备与驱动。")
+    return 0
+
+
 def cmd_run_unified(args) -> int:
     from . import unified
     from . import unified_runner
@@ -1375,6 +1440,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true")
     p.add_argument("--strict", action="store_true", help="有回归则非零退出（CI 用）")
     p.set_defaults(func=cmd_diff)
+
+    p = sub.add_parser("app", help="APP 用例静态校验（不启动模拟器）")
+    p.add_argument("file", help="统一用例文件（JSON/YAML）")
+    p.add_argument("--targets", nargs="*", default=None,
+                   choices=("app-android", "app-ios"))
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_app)
 
     return parser
 
