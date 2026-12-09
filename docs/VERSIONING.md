@@ -26,6 +26,40 @@ git push && git push --tags
 2. 构建 wheel 与 sdist。
 3. 校验 wheel 里包含 `onetruth/prompts/`（防止 package-data 漏打）。
 4. 用 `CHANGELOG.md` 作为正文创建 GitHub Release。
+5. 发布到 PyPI（Trusted Publishing，不需要 token）。
+
+## PyPI 发布
+
+### 方式一：Trusted Publishing（推荐，无密钥）
+
+仓库所有者一次性配置：
+
+1. 登录 <https://pypi.org>；
+2. 若项目尚未存在，用 **Publishing → Pending publisher** 新建，填：
+
+   | 字段 | 值 |
+   |---|---|
+   | PyPI Project Name | `onetruth` |
+   | Owner | `tianya066` |
+   | Repository name | `onetruth` |
+   | Workflow name | `release.yml` |
+   | Environment name | `pypi` |
+
+3. 保存后，推送 `v*` tag 或手动触发 `release` workflow，`publish-pypi` job 会用 OIDC 自动发布。
+
+优点：仓库里不存任何长期凭据；缺点：首次需要在 PyPI 网页配置一次。
+
+### 方式二：API token（应急）
+
+```bash
+python -m build
+TWINE_USERNAME=__token__ TWINE_PASSWORD=<token> \
+  python -m twine upload dist/*
+```
+
+token 必须形如 `pypi-AgEIcHlwaS5vcmc...`（100+ 字符）。**长度明显偏短、或前缀是 `pypi_` 的都不是有效 token**——上传会返回 `403 Invalid or non-existent authentication information`。
+
+首次发布时 token 的 Scope 必须选 **Entire account**；项目创建后才可改为项目级 token。
 
 ## 自动化边界
 

@@ -5,6 +5,24 @@
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-09
+
+### Added
+- **PyPI 发布流程**：`release.yml` 新增 `publish-pypi` job，用 Trusted Publishing（OIDC）发布，仓库里不保存任何长期凭据。
+  - 由仓库变量 `PYPI_TRUSTED_PUBLISHER=enabled` 控制；未配置时该 job 跳过（skipped 不算失败），不会让每次发版变红。
+  - 已存在的版本用 `skip-existing` 跳过，重推 tag 不报错。
+- `docs/VERSIONING.md` 增加 PyPI 发布两种方式的完整步骤，并写明有效 token 的格式特征（`pypi-` 前缀、100+ 字符）。
+
+### Verified
+- 构建产物在干净 venv 中安装通过：`ott --version` → `0.13.0`，`ott eval` → 8/8。
+- `twine check` 对 wheel 与 sdist 均 PASSED。
+- `onetruth` 包名在 PyPI 可用（查询返回 404）。
+
+## [0.13.1] - 2026-12-09
+
+### Changed
+- PyPI Trusted Publishing 发布流程
+
 ## [0.13.0] - 2026-12-09
 
 ### Changed

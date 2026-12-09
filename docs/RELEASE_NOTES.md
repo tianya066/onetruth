@@ -1,7 +1,7 @@
 # Release Notes · ONE TRUTH
 
 > 面向使用者的版本说明。技术细节见 [CHANGELOG.md](../CHANGELOG.md)，规划见 [ROADMAP.md](../ROADMAP.md)。
-> 当前最新：**v0.13.0**（2026-12-09）
+> 当前最新：**v0.13.1**（2026-12-09）
 
 ---
 
@@ -10,6 +10,26 @@
 从 v0.1 到 v0.6，这个项目只做了一件事：**把「测试通过」从一个说法，变成一个可以被审计的事实。**
 
 每一版都围绕同一条主线推进：先立判定纪律，再扩执行能力，最后让 AI 参与但不越权。
+
+---
+
+## v0.13.1 · 把发布这一步也自动化（2026-12-09）
+
+新增 PyPI 发布流水线：`release.yml` 里多了一个 `publish-pypi` job，用 **Trusted Publishing（OIDC）**，仓库里不存任何长期 token。
+
+它由仓库变量 `PYPI_TRUSTED_PUBLISHER=enabled` 控制。没配置时 job 跳过而不是失败——一个还没准备好的步骤，不该让每次发版都变红。
+
+### 配置一次（仓库所有者）
+
+1. pypi.org → Publishing → Pending publisher
+2. Owner `tianya066`、Repository `onetruth`、Workflow `release.yml`、Environment `pypi`
+3. 仓库 Settings → Variables 增加 `PYPI_TRUSTED_PUBLISHER=enabled`
+
+之后推 `v*` tag 自动发布。
+
+### 顺便记一个坑
+
+有效的 PyPI token 形如 `pypi-AgEIcHlwaS5vcmc...`，**100+ 字符**。长度明显偏短、或前缀是 `pypi_` 的，上传会返回 `403 Invalid or non-existent authentication information`。这个错误不会告诉你是 token 格式问题，只会说认证失败。
 
 ---
 
@@ -360,6 +380,7 @@ PASS=6，FAIL=1；通过率 85.7%（7 个投影）
 | 0.12.1 | 2026-12-09 | APP 用例静态校验 + ONETRUTH_ADB_PATH |
 | 0.12.2 | 2026-12-09 | 修复能力矩阵误报 adb 未安装 |
 | 0.13.0 | 2026-12-09 | CI 模板 + 英文 README + 真实 Postgres 验证 |
+| 0.13.1 | 2026-12-09 | PyPI Trusted Publishing 发布流程 |
 
 > 一天九个版本听起来夸张，但每个版本都可回滚、都有测试、都有发布产物。
 > 后面会放慢节奏：**按能力交付，不按天交付。**

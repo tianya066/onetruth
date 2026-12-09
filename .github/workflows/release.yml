@@ -37,6 +37,12 @@ jobs:
               sys.exit("wheel is missing prompts/ - package-data is broken")
           print("wheel ok:", wheel)
           PY
+      - name: Upload build artifacts for the publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ github.run_id }}
+          path: dist/
+          retention-days: 7
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -45,3 +51,40 @@ jobs:
             dist/*.tar.gz
           generate_release_notes: true
           body_path: CHANGELOG.md
+
+  # PyPI 发布：用 Trusted Publishing（OIDC），不需要保存任何 token。
+  #
+  # 一次性配置（仓库所有者做一次）：
+  #   pypi.org → Your projects → Publishing（或新建项目的 "Pending publisher"）
+  #   Publisher: GitHub
+  #   Owner:      tianya066
+  #   Repository: onetruth
+  #   Workflow:   release.yml
+  #   Environment: pypi
+  #
+  # 配置完成后，推一个 v* tag 就会自动发布。
+  publish-pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    # 只有配置好 Trusted Publisher 后才启用：
+    #   Settings → Secrets and variables → Actions → Variables
+    #   新增 PYPI_TRUSTED_PUBLISHER = enabled
+    # 未配置时整步跳过（skipped 不算失败），避免每次发版都红。
+    if: vars.PYPI_TRUSTED_PUBLISHER == 'enabled'
+    environment:
+      name: pypi
+      url: https://pypi.org/p/onetruth
+    permissions:
+      id-token: write        # OIDC，不需要 token
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          # 已存在的版本不重复上传（tag 重推时不报错）
+          skip-existing: true
