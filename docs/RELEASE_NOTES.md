@@ -1,7 +1,7 @@
 # Release Notes · ONE TRUTH
 
 > 面向使用者的版本说明。技术细节见 [CHANGELOG.md](../CHANGELOG.md)，规划见 [ROADMAP.md](../ROADMAP.md)。
-> 当前最新：**v0.13.1**（2026-12-09）
+> 当前最新：**v0.13.2**（2026-12-09）
 
 ---
 
@@ -10,6 +10,22 @@
 从 v0.1 到 v0.6，这个项目只做了一件事：**把「测试通过」从一个说法，变成一个可以被审计的事实。**
 
 每一版都围绕同一条主线推进：先立判定纪律，再扩执行能力，最后让 AI 参与但不越权。
+
+---
+
+## v0.13.2 · 上架 PyPI（2026-12-09）
+
+```bash
+pip install onetruth
+```
+
+不用再从 git 装了。
+
+- PyPI 项目：<https://pypi.org/project/onetruth/>
+- 已配置 **Trusted Publishing**（GitHub OIDC）：推 `v*` tag 自动发布，仓库里不存长期 token
+- 已在干净虚拟环境中验证 `pip install onetruth` → `ott --version` → `0.13.x`
+
+发布流程本身也验证了一遍：这个版本就是通过 Trusted Publishing 自动上传的。
 
 ---
 
@@ -381,6 +397,7 @@ PASS=6，FAIL=1；通过率 85.7%（7 个投影）
 | 0.12.2 | 2026-12-09 | 修复能力矩阵误报 adb 未安装 |
 | 0.13.0 | 2026-12-09 | CI 模板 + 英文 README + 真实 Postgres 验证 |
 | 0.13.1 | 2026-12-09 | PyPI Trusted Publishing 发布流程 |
+| 0.13.2 | 2026-12-09 | onetruth 上架 PyPI |
 
 > 一天九个版本听起来夸张，但每个版本都可回滚、都有测试、都有发布产物。
 > 后面会放慢节奏：**按能力交付，不按天交付。**

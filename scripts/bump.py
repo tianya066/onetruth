@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "pyproject.toml"
 CHANGELOG = ROOT / "CHANGELOG.md"
 README = ROOT / "README.md"
+README_EN = ROOT / "README.en.md"
 RELEASE_NOTES = ROOT / "docs" / "RELEASE_NOTES.md"
 
 
@@ -60,18 +61,22 @@ def promote_changelog(new: str, note: str) -> None:
 
 def update_readme_badge(new: str) -> bool:
     """Keep the version badge in sync; a stale badge is worse than none."""
-    if not README.is_file():
-        return False
-    text = README.read_text(encoding="utf-8")
-    updated = re.sub(
-        r"(img\.shields\.io/badge/version-)[0-9]+\.[0-9]+\.[0-9]+(-blue)",
-        rf"\g<1>{new}\2",
-        text,
-    )
-    if updated != text:
-        README.write_text(updated, encoding="utf-8")
-        return True
-    return False
+    changed = False
+    # Both language variants carry the badge; a stale one on the English page is
+    # just as visible to a first-time visitor.
+    for path in (README, README_EN):
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        updated = re.sub(
+            r"(img\.shields\.io/badge/version-)[0-9]+\.[0-9]+\.[0-9]+(-blue)",
+            rf"\g<1>{new}\2",
+            text,
+        )
+        if updated != text:
+            path.write_text(updated, encoding="utf-8")
+            changed = True
+    return changed
 
 
 def update_release_notes(new: str) -> bool:

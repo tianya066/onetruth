@@ -4,8 +4,9 @@
 
 | 场景 | 命令 | 适合 |
 |---|---|---|
-| 已有 Python 3.11+ | `pip install git+https://github.com/tianya066/onetruth.git` | 最快，直接得到 `ott` |
-| 想隔离环境 | `pipx install onetruth`（发布 PyPI 后） | 不污染全局 site-packages |
+| 已有 Python 3.11+ | `pip install onetruth` | 最快，直接得到 `ott` |
+| 想隔离环境 | `pipx install onetruth` | 不污染全局 site-packages |
+| 要最新开发版 | `pip install git+https://github.com/tianya066/onetruth.git` | 抢先体验未发版改动 |
 | 不想装 Python | `docker build -t onetruth/ott . && docker run --rm -v "$PWD:/work" onetruth/ott run --demo --expect-fail` | 演示、CI、干净机器 |
 
 可选依赖：

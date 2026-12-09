@@ -11,7 +11,8 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.12.2-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.13.2-blue" alt="version"></a>
+  <a href="https://pypi.org/project/onetruth/"><img src="https://img.shields.io/pypi/v/onetruth" alt="PyPI"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -47,7 +48,7 @@ Most test tools stop at "it ran, it's green". The real overtime comes from what 
 ## 60-second start
 
 ```bash
-pip install "git+https://github.com/tianya066/onetruth.git"
+pip install onetruth
 ott init demo
 ott run --demo --expect-fail
 ```
@@ -291,8 +292,9 @@ Without a model, `ott doctor` shows "AI disabled: manual mode" and everything el
 
 | Path | Command |
 |---|---|
-| Direct install | `pip install "git+https://github.com/tianya066/onetruth.git"` |
-| Isolated | `pipx install onetruth` (after PyPI release) |
+| PyPI | `pip install onetruth` |
+| Isolated | `pipx install onetruth` |
+| Latest from git | `pip install "git+https://github.com/tianya066/onetruth.git"` |
 | Docker | `docker build -t onetruth/ott . && docker run --rm -v "$PWD:/work" onetruth/ott doctor` |
 | Development | `git clone … && pip install -e . && ott doctor` |
 

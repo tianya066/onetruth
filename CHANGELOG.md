@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-09
+
+### Added
+- **onetruth 正式上线 PyPI**：`pip install onetruth` 可用，无需再从 git 安装。
+  - PyPI 项目：<https://pypi.org/project/onetruth/>
+  - 已配置 **Trusted Publishing**（GitHub OIDC），推 `v*` tag 自动发布，仓库不保存长期 token。
+
+### Changed
+- README / README.en.md / DEPLOYMENT.md 的首选安装方式改为 `pip install onetruth`，git 安装降为「最新开发版」。
+- README 增加 PyPI 版本徽章。
+- `scripts/bump.py` 现在同时同步中英文 README 的版本徽章，避免英文页徽章落后。
+
+## [0.13.2] - 2026-12-09
+
+### Changed
+- PyPI 发布上线，安装方式改为 pip install onetruth
+
 ## [0.13.1] - 2026-12-09
 
 ### Added

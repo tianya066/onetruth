@@ -15,7 +15,8 @@
 
 <p align="center">
   <a href="https://github.com/tianya066/onetruth/actions/workflows/ci.yml"><img src="https://github.com/tianya066/onetruth/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.13.1-blue" alt="version"></a>
+  <a href="https://github.com/tianya066/onetruth/releases"><img src="https://img.shields.io/badge/version-0.13.2-blue" alt="version"></a>
+  <a href="https://pypi.org/project/onetruth/"><img src="https://img.shields.io/pypi/v/onetruth" alt="PyPI"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-ready-6E56CF" alt="MCP"></a>
@@ -47,7 +48,7 @@
 ## 60 秒上手
 
 ```bash
-pip install git+https://github.com/tianya066/onetruth.git
+pip install onetruth
 ott init demo
 ott run --demo --expect-fail
 ```
@@ -329,7 +330,8 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 
 | 方式 | 命令 |
 |---|---|
-| 直接安装 | `pip install git+https://github.com/tianya066/onetruth.git` |
+| PyPI 安装 | `pip install onetruth` |
+| 最新开发版 | `pip install git+https://github.com/tianya066/onetruth.git` |
 | 隔离环境 | `pipx install onetruth`（发布 PyPI 后） |
 | Docker | `docker build -t onetruth/ott . && docker run --rm -v "$PWD:/work" onetruth/ott doctor` |
 | 开发 | `git clone … && pip install -e . && ott doctor` |
@@ -364,7 +366,7 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 | [docs/AI_CAPABILITIES.md](docs/AI_CAPABILITIES.md) | AI 能力、边界与前沿跟踪 |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 安装、环境、Docker、CI |
 | [docs/VERSIONING.md](docs/VERSIONING.md) | 版本策略与发布流程 |
-| [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **二十二个版本的对外说明** |
+| [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) | **二十三个版本的对外说明** |
 | [docs/HOMEPAGE.md](docs/HOMEPAGE.md) | 官网 / 落地页文案母本 |
 
 ```bash
