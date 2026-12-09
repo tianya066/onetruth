@@ -1,0 +1,76 @@
+# ONE TRUTH · GitHub Actions 模板
+#
+# 用法：
+#   1. 复制到你的仓库 .github/workflows/one-truth.yml
+#   2. 改 cases 路径与 OTT_BASE_URL（仓库 Secrets）
+#   3. 需要浏览器时把 playwright 安装步骤取消注释
+#
+# 退出码语义：FAIL > 0 会让任务失败；BLOCKED / NOT_RUN 不算失败，但会出现在报告里。
+
+name: one-truth
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: one-truth-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 尚未发布 PyPI 时用 git 安装；发布后改成 `pip install onetruth`
+      - name: Install ONE TRUTH
+        run: pip install "git+https://github.com/tianya066/onetruth.git"
+
+      # 需要 Web / H5 时取消注释（CI 无浏览器时相关用例记 NOT_RUN）
+      # - name: Install browser
+      #   run: playwright install --with-deps chromium
+
+      - name: Environment check
+        run: ott doctor --json
+
+      - name: Initialise project state
+        run: ott init ci
+
+      - name: Run unified cases
+        env:
+          OTT_BASE_URL: ${{ secrets.OTT_BASE_URL }}
+        run: |
+          ott run-unified cases/unified.json --base-url "$OTT_BASE_URL"
+
+      - name: Trace check（无来源用例 / 无证据 PASS / 写操作无回读）
+        run: ott trace
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ott-evidence-${{ github.run_id }}
+          path: |
+            .onetruth/runs/
+            .onetruth/reports/
+          retention-days: 14
+
+  # 可选：跨运行对比。需要 cache 保留上一轮的 .onetruth/runs
+  #
+  # 在 test job 前加：
+  #   - uses: actions/cache@v4
+  #     with:
+  #       path: .onetruth
+  #       key: ott-${{ github.ref }}-${{ github.run_id }}
+  #       restore-keys: ott-${{ github.ref }}-
+  #
+  # 然后在 test job 末尾加：
+  #   - name: Regression gate
+  #     run: ott diff --strict

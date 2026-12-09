@@ -8,6 +8,13 @@
 | 想隔离环境 | `pipx install onetruth`（发布 PyPI 后） | 不污染全局 site-packages |
 | 不想装 Python | `docker build -t onetruth/ott . && docker run --rm -v "$PWD:/work" onetruth/ott run --demo --expect-fail` | 演示、CI、干净机器 |
 
+可选依赖：
+
+```bash
+pip install "onetruth[postgres]"   # 团队报告服务用 Postgres 存储
+pip install "onetruth[yaml]"       # 用例文件用 YAML
+```
+
 开发用：
 
 ```bash

@@ -144,7 +144,13 @@ class PostgresStore:
                 """
                 INSERT INTO ott_runs (run_id, kind, finished_at, total, counts, pass_rate, summary)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (run_id) DO UPDATE SET summary = EXCLUDED.summary
+                ON CONFLICT (run_id) DO UPDATE SET
+                    kind = EXCLUDED.kind,
+                    finished_at = EXCLUDED.finished_at,
+                    total = EXCLUDED.total,
+                    counts = EXCLUDED.counts,
+                    pass_rate = EXCLUDED.pass_rate,
+                    summary = EXCLUDED.summary
                 """,
                 (
                     run_id,

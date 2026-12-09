@@ -37,6 +37,7 @@ DOCS = (
     "docs/CHAINS.md",
     "docs/TEAM_SERVER.md",
     "docs/RUNS.md",
+    "docs/CI_TEMPLATES.md",
     "docs/RELEASE_NOTES.md",
     "docs/HOMEPAGE.md",
     "docs/INDEX.md",

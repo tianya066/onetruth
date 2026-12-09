@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-09
+
+### Changed
+- CI 模板 + 英文 README + 真实 Postgres 验证
+
+## [0.13.0] - 2026-12-09
+
+### Added
+- **CI 集成模板**：`ci-templates/github-actions.yml` 与 `ci-templates/gitlab-ci.yml`，复制即用；`docs/CI_TEMPLATES.md` 说明退出码语义、证据上传与跨运行对比的缓存前提。
+- **英文 README**：`README.en.md`，与中文版同结构，顶部语言互链。
+- **真实 Postgres 验证**：
+  - `tests/test_postgres_integration.py`（6 项，默认跳过，设置 `ONETRUTH_TEST_PG_DSN` 启用）。
+  - CI 新增 `postgres` job，用 `postgres:16` service 容器跑同一组测试。
+  - 新增可选依赖 `onetruth[postgres]`。
+
+### Fixed
+- **Postgres 存储的 upsert 只更新 `summary`**：`ON CONFLICT (run_id) DO UPDATE` 漏了 `kind` / `finished_at` / `total` / `counts` / `pass_rate`，导致重复上报同一 `run_id` 时列表页显示的仍是第一次的统计值。文件存储下每次整份覆盖，所以这个 bug 只有连真实 Postgres 才会暴露。
+
+### Verified
+- 本机 WSL 内 PostgreSQL 17.12 + psycopg 3.3.10：建表、上报、列表、详情、HTML 页、重复上报更新全部通过。
+- 全量测试 288 项（含 6 项真实 Postgres 集成）。
+
 ## [0.12.2] - 2026-12-09
 
 ### Changed

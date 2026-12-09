@@ -74,13 +74,35 @@ curl -X POST -H "Authorization: Bearer $WRITE" \
 | 存储 | 状态 | 适合 |
 |---|---|---|
 | 文件（默认） | 可用，已测 | 单机 / 小团队，结果就是 `.onetruth/runs/` 目录 |
-| Postgres | 需要 `psycopg`，**本机未验证**（无实例） | 多人并发上报、需要集中查询 |
+| Postgres | **已在真实实例上验证**（PostgreSQL 17.12 + psycopg 3.3.10） | 多人并发上报、需要集中查询 |
 
 ```bash
 ott serve --dsn postgres://user:pass@host/db
 ```
 
+安装驱动：
+
+```bash
+pip install "onetruth[postgres]"
+```
+
 缺驱动时会**明确说明并回退文件存储**，不会假装连上了。
+
+### 已验证的行为
+
+针对真实 Postgres 跑的集成测试（`tests/test_postgres_integration.py`）覆盖：
+
+| 项 | 结果 |
+|---|---|
+| 建表 `ott_runs`（JSONB 存 counts/summary） | ✅ |
+| 上报 → 列表 → 详情 往返 | ✅ |
+| 重复上报同一 `run_id` 时**所有列**都更新（不只 summary） | ✅ 修复后通过 |
+| 不存在的 run 返回 `None` / 404 | ✅ |
+| 缺 `run_id` 抛 `ValueError` | ✅ |
+
+CI 里用 `postgres:16` service 容器跑同一组测试，不再依赖「我本机能连」。
+
+> 一个真实的教训：最初 `ON CONFLICT` 只更新了 `summary` 列，导致列表页的 `total` / `pass_rate` 永远是第一次上报的值。这个 bug 只有连真实数据库才会暴露——文件存储下每次都是整份覆盖，看不出来。
 
 ## 审计日志
 

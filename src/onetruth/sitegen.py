@@ -42,6 +42,7 @@ PAGES = [
     ("VERSIONING.md", "versioning", "版本与发布", "维护"),
     ("RUNS.md", "runs", "并发与对比", "维护"),
     ("TEAM_SERVER.md", "team-server", "团队报告服务", "维护"),
+    ("CI_TEMPLATES.md", "ci-templates", "CI 集成模板", "维护"),
 ]
 
 GROUPS = ("开始", "设计", "能力", "维护")
