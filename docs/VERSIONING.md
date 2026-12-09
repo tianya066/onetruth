@@ -28,6 +28,25 @@ git push && git push --tags
 4. 用 `CHANGELOG.md` 作为正文创建 GitHub Release。
 5. 发布到 PyPI（Trusted Publishing，不需要 token）。
 
+## 每次发版必须同步的对外材料
+
+代码发出去只是完成一半。以下三项必须与版本一起更新，否则对外呈现会落后于实际能力：
+
+| 材料 | 检查点 |
+|---|---|
+| `README.md` | 版本徽章、安装命令、能力地图、命令表、路线图 |
+| `README.en.md` | 与中文版同步（徽章由 `bump.py` 一并更新） |
+| `docs/INDEX.md`（文档站首页） | 安装命令、能力地图、最近更新、导航链接 |
+
+发版后**实际打开线上站点核对**，不要只看构建成功：
+
+```bash
+ott site --out site          # 本地构建
+curl -s https://tianya066.github.io/onetruth/ | grep -q "pip install onetruth"
+```
+
+Pages 由 `.github/workflows/pages.yml` 在 `docs/` 变更时自动部署，通常 30 秒生效。
+
 ## PyPI 发布
 
 ### 方式一：Trusted Publishing（推荐，无密钥）

@@ -5,6 +5,18 @@
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-09
+
+### Changed
+- **文档站首页（`docs/INDEX.md`）重写**：安装命令改为 `pip install onetruth`，能力地图补齐原生 Android/iOS、跨端串联、团队报告服务，新增「最近更新」区块与到 UI/APP 测试、CI 模板的导航。
+- **安装命令全站统一**：`docs/HOMEPAGE.md`、`docs/DEPLOYMENT.md`、两个 CI 模板的参数从 `git+https://…` 改为 `pip install onetruth`；git 安装降级为「最新开发版」。
+- **发布流程补一条硬规则**：`docs/VERSIONING.md` 增加「每次发版必须同步的对外材料」——`README.md`、`README.en.md`、`docs/INDEX.md` 三项，并要求发版后实际打开线上站点核对，不能只看构建成功。
+
+## [0.13.3] - 2026-12-09
+
+### Changed
+- 文档站首页重写、安装命令统一为 pip install onetruth
+
 ## [0.13.2] - 2026-12-09
 
 ### Added

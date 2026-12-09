@@ -29,9 +29,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      # 尚未发布 PyPI 时用 git 安装；发布后改成 `pip install onetruth`
       - name: Install ONE TRUTH
-        run: pip install "git+https://github.com/tianya066/onetruth.git"
+        run: pip install onetruth
 
       # 需要 Web / H5 时取消注释（CI 无浏览器时相关用例记 NOT_RUN）
       # - name: Install browser

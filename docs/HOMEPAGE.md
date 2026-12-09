@@ -15,7 +15,7 @@
 **No pass without proof.**
 
 ```
-pip install git+https://github.com/tianya066/onetruth.git
+pip install onetruth
 ott init demo
 ott run --demo
 ```
@@ -139,7 +139,7 @@ ott run --demo
 ### 三条命令
 
 ```bash
-pip install git+https://github.com/tianya066/onetruth.git
+pip install onetruth
 ott init demo
 ott run --demo --expect-fail
 ```

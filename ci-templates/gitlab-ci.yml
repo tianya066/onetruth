@@ -13,7 +13,7 @@ one-truth:
     CASES: cases/unified.json
     # OTT_BASE_URL 在 Settings → CI/CD → Variables 里配置（Masked）
   before_script:
-    - pip install "git+https://github.com/tianya066/onetruth.git"
+    - pip install onetruth
     # 需要 Web/H5 时：
     # - pip install playwright && playwright install --with-deps chromium
   script:
