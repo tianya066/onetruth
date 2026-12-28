@@ -28,6 +28,32 @@
   <a href="README.md">简体中文</a> · <strong>English</strong>
 </p>
 
+**Primary use case: auditable regression testing for APIs and Web apps.** Requirements or API docs in; cases, execution, seven-state verdicts, evidence and reports out — one chain where every conclusion can be recomputed from its evidence. Other targets (H5, WeChat Mini Program, native apps, performance, security, accessibility) plug into the same ledger; their maturity is stated plainly below.
+
+<p align="center">
+  <img src="docs/assets/demo.svg" alt="ONE TRUTH 60-second demo: init, run --demo, seven-state report" width="920">
+</p>
+
+> Terminal recording (real run output): [docs/assets/demo.cast](docs/assets/demo.cast) — replay with `asciinema play docs/assets/demo.cast`.
+
+### Capability maturity
+
+| Target | Status | Notes |
+|---|---|---|
+| API / microservices | ✅ | Stdlib only, zero runtime dependencies |
+| Web | ✅ | Playwright + locator degradation chain |
+| H5 | ✅ | iPhone / Android / Tablet profiles (touch + mobile viewport) |
+| Native Android | 🧪 Ready to wire | Appium + UiAutomator2 + adb; `NOT_RUN` when no device |
+| Native iOS | 🧪 Ready to wire | Appium + XCUITest + macOS/Xcode |
+| Database | ✅ Read-only | Syntax allow-list + keyword scan + `mode=ro` |
+| Security | ✅ Non-destructive | 13 checks behind an authorization gate |
+| Accessibility | ✅ Static + browser | 6 static rules; contrast / `tabindex` / `aria-hidden`, optional axe-core |
+| WeChat Mini Program | ✅ | Official `wechatide` Skills, verified on a real DevTools window |
+| Performance | ✅ | k6 thresholds feed the same ledger; missing k6 → `NOT_RUN` |
+| Cross-target chains | ✅ | `ott chain`: pass values from one step to the next |
+| Team server | ✅ | `ott serve`: viewer/reporter tokens, HTML reports, audit log |
+
+
 ---
 
 ## Why this exists
@@ -42,6 +68,21 @@ Most test tools stop at "it ran, it's green". The real overtime comes from what 
 | You can't trace a defect back to the requirement | Every case carries an `anchor` back to section and line |
 | AI says "verified" with nothing to show | **The agent cannot write a verdict**; verdicts come from assertions and evidence |
 | Full regression takes two hours, so you only run smoke | **Smart regression** runs what's needed and lists what it skipped |
+
+---
+
+## Who it is for / who it is not for
+
+**OTT fits you if:**
+- You run API / Web regression and your reports must be reviewable: every pass needs assertions and evidence, no fake all-green
+- Your cases get skipped or blocked and you need that shown honestly instead of swallowed by a pass rate
+- You use AI to write tests but do not trust AI self-reporting "verified" — verdicts must come from assertions and evidence
+- You want zero runtime dependencies, self-hosting, and test data that never leaves your machine
+
+**OTT is not for you if:**
+- You only need a test runner and do not care about evidence chains or recomputable reports — pytest / Playwright alone is enough
+- Your main battlefield is native-app device regression or large-scale load testing — OTT wires into those, it is not the main tool for them
+- You need hosted SaaS with real-time multi-user collaboration — OTT is self-hosted; team support is a read-only report site plus audit log
 
 ---
 
@@ -79,20 +120,7 @@ When everything was skipped, the pass rate shows **`N/A`** — not 0%, not 100%.
 
 ## Capability map
 
-| Target | Status | Notes |
-|---|---|---|
-| API / microservices | ✅ | Stdlib only, zero runtime dependencies |
-| Web | ✅ | Playwright + locator degradation chain |
-| H5 | ✅ | iPhone / Android / Tablet profiles (touch + mobile viewport) |
-| Native Android | 🧪 Ready to wire | Appium + UiAutomator2 + adb; `NOT_RUN` when no device |
-| Native iOS | 🧪 Ready to wire | Appium + XCUITest + macOS/Xcode |
-| Database | ✅ Read-only | Syntax allow-list + keyword scan + `mode=ro` |
-| Security | ✅ Non-destructive | 13 checks behind an authorization gate |
-| Accessibility | ✅ Static + browser | 6 static rules; contrast / `tabindex` / `aria-hidden`, optional axe-core |
-| WeChat Mini Program | ✅ | Official `wechatide` Skills, verified on a real DevTools window |
-| Performance | ✅ | k6 thresholds feed the same ledger; missing k6 → `NOT_RUN` |
-| Cross-target chains | ✅ | `ott chain`: pass values from one step to the next |
-| Team server | ✅ | `ott serve`: viewer/reporter tokens, HTML reports, audit log |
+Per-target maturity is in the [Capability maturity](#capability-maturity) table at the top.
 
 ```bash
 ott caps          # what works on *this* machine, and why not
