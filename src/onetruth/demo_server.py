@@ -119,7 +119,7 @@ class DemoServer:
     def base_url(self) -> str:
         return f"http://127.0.0.1:{self.port}"
 
-    def start(self) -> "DemoServer":
+    def start(self) -> DemoServer:
         self.thread.start()
         return self
 

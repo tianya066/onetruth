@@ -15,7 +15,7 @@ Design rules:
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 TARGETS = ("api", "web", "h5", "app-android", "app-ios", "db", "mp-wechat", "perf")

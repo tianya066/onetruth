@@ -210,7 +210,7 @@ def _probe_server(server_url: str) -> tuple[bool, str]:
     value = data.get("value") or {}
     if value.get("ready") is False:
         return False, f"Appium Server 正在启动或未就绪：{value.get('message', '')}"
-    if not value and not data.get("status") == 0:
+    if not value and data.get("status") != 0:
         return False, "Appium /status 响应结构未知；请确认服务器是 Appium 2+ 并检查 /status"
     return True, "Appium WebDriver /status ready"
 
@@ -220,7 +220,7 @@ def _adb_devices() -> list[dict]:
     if not adb:
         return []
     try:
-        completed = subprocess.run([adb, "devices", "-l"], capture_output=True,
+        completed = subprocess.run([adb, "devices", "-l"], check=False, capture_output=True,
                                    text=True, timeout=8, encoding="utf-8", errors="replace")
     except (OSError, subprocess.TimeoutExpired):
         return []
@@ -236,17 +236,18 @@ def _installed_drivers(appium_path: str) -> set[str] | None:
     try:
         completed = subprocess.run(
             [appium_path, "driver", "list", "--installed", "--json"],
+            check=False,
             capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace",
         )
         payload = json.loads(completed.stdout or "{}")
         installed = payload.get("installed") or {}
         if isinstance(installed, dict):
-            return {str(name).lower() for name in installed.keys()}
+            return {str(name).lower() for name in installed}
         if isinstance(installed, list):
             return {str(item.get("name", item)).lower() if isinstance(item, dict)
                     else str(item).lower() for item in installed}
         return set()
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - 外部工具/设备任意失败都降级为 NOT_RUN/BLOCKED 结果
         return None
 
 
@@ -257,12 +258,13 @@ def _ios_devices() -> list[str]:
     try:
         completed = subprocess.run(
             [xcrun, "simctl", "list", "devices", "available", "--json"],
+            check=False,
             capture_output=True, text=True, timeout=15, encoding="utf-8", errors="replace",
         )
         data = json.loads(completed.stdout or "{}")
         return [d.get("udid", "") for group in (data.get("devices") or {}).values()
                 for d in group if d.get("isAvailable")]
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - 外部工具/设备任意失败都降级为 NOT_RUN/BLOCKED 结果
         return []
 
 
@@ -450,7 +452,7 @@ class AppiumAdapter:
             return {"kind": "screenshot", "error": response.get("error", "无截图数据")}
         try:
             blob = base64.b64decode(encoded, validate=True)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 外部工具/设备任意失败都降级为 NOT_RUN/BLOCKED 结果
             return {"kind": "screenshot", "error": f"截图 base64 解析失败：{exc}"}
         suffix = ".png" if blob.startswith(b"\x89PNG\r\n\x1a\n") else ".jpg" if blob.startswith(b"\xff\xd8\xff") else ".bin"
         folder = Path(evidence_dir) / self.target / _safe_name(case_id)
@@ -495,7 +497,7 @@ class AppiumAdapter:
             command += ["-s", self.udid]
         command += ["logcat", "-d", "-t", "500"]
         try:
-            completed = subprocess.run(command, capture_output=True, text=True, timeout=15,
+            completed = subprocess.run(command, check=False, capture_output=True, text=True, timeout=15,
                                        encoding="utf-8", errors="replace")
         except (OSError, subprocess.TimeoutExpired) as exc:
             return {"kind": "logcat", "error": f"{type(exc).__name__}: {exc}"}
@@ -703,7 +705,7 @@ class AppiumAdapter:
         except (ValueError, LookupError) as exc:
             final_verdict, final_reason = "BLOCKED", str(exc)
             return self._result(case, final_verdict, final_reason, evidence)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 外部工具/设备任意失败都降级为 NOT_RUN/BLOCKED 结果
             final_verdict, final_reason = "FAIL", f"{type(exc).__name__}: {exc}"
             return self._result(case, final_verdict, final_reason, evidence)
         finally:

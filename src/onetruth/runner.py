@@ -220,7 +220,7 @@ def _execute_concurrent(cases: list[dict], base_url: str, run_dir: Path,
             for future, case_id in futures.items():
                 try:
                     collected[case_id] = future.result()[0]
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001 - 单条用例任意异常记为结果，不中断整轮运行
                     collected[case_id] = {
                         "case_id": case_id,
                         "title": "",

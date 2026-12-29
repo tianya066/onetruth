@@ -33,10 +33,10 @@ def _infer_type(text: str) -> str:
 def _read_docx(path: Path) -> list[str]:
     with zipfile.ZipFile(path) as zf:
         xml = zf.read("word/document.xml").decode("utf-8", errors="replace")
-    paragraphs = re.findall(r"<w:p[ >].*?</w:p>", xml, re.S)
+    paragraphs = re.findall(r"<w:p[ >].*?</w:p>", xml, re.DOTALL)
     lines = []
     for para in paragraphs:
-        parts = re.findall(r"<w:t[^>]*>(.*?)</w:t>", para, re.S)
+        parts = re.findall(r"<w:t[^>]*>(.*?)</w:t>", para, re.DOTALL)
         text = html.unescape("".join(parts)).strip()
         lines.append(text)
     return lines

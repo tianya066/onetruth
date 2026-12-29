@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 from ..store import read_json, write_json
-
 from .common import _open, _open_url
 
 
@@ -178,19 +177,19 @@ def cmd_serve(args) -> int:
 
     print(f"ONE TRUTH 团队报告服务：http://{args.host}:{config.port}/")
     print(f"存储：{note}")
-    print("")
+    print()
     if generated:
         print("首次启动，已生成令牌（只显示这一次，请立即保存）：")
         print(f"  只读令牌 VIEW  : {view_token}")
         print(f"  上报令牌 WRITE : {write_token}")
     else:
         print("令牌：来自参数或环境变量")
-    print("")
+    print()
     print("用法：")
     print(f"  curl -H 'Authorization: Bearer <VIEW>' http://{args.host}:{config.port}/api/runs")
-    print(f"  curl -X POST -H 'Authorization: Bearer <WRITE>' -H 'Content-Type: application/json' \\")
+    print("  curl -X POST -H 'Authorization: Bearer <WRITE>' -H 'Content-Type: application/json' \\")
     print(f"       --data @.onetruth/runs/<id>/summary.json http://{args.host}:{config.port}/api/runs")
-    print("")
+    print()
     print("按 Ctrl+C 停止。")
 
     if args.open:

@@ -218,7 +218,7 @@ def check_doc_links() -> Result:
     return Result("links", True, f"{checked} 个相对链接全部有效")
 
 
-VERSION_ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.M)
+VERSION_ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.MULTILINE)
 README_COUNT = re.compile(r"\*\*([一二三四五六七八九十百零\d]+)个版本的对外说明\*\*")
 
 

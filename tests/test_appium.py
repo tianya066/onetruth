@@ -9,16 +9,16 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
 
 from onetruth.adapters import appium
-
 
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\nfixture-image").decode("ascii")
 
 
 class FakeAppiumHandler(BaseHTTPRequestHandler):
-    requests = []
+    requests: ClassVar[list] = []
 
     def log_message(self, *args):
         pass
@@ -210,17 +210,18 @@ class AppiumAdapterTest(unittest.TestCase):
 
     def test_no_device_returns_not_run(self):
         adapter = appium.AppiumAdapter("Android", self.url)
-        with patch.object(appium.shutil, "which", side_effect=lambda name: "appium.exe" if name == "appium" else None):
-            with patch.object(appium, "_installed_drivers", return_value={"uiautomator2"}):
-                results = adapter.run_cases([{"id": "APP-NO-DEVICE", "steps": [{"action": "screenshot"}]}])
+        with patch.object(appium.shutil, "which",
+                          side_effect=lambda name: "appium.exe" if name == "appium" else None), \
+                patch.object(appium, "_installed_drivers", return_value={"uiautomator2"}):
+            results = adapter.run_cases([{"id": "APP-NO-DEVICE", "steps": [{"action": "screenshot"}]}])
         self.assertEqual(results[0]["verdict"], "NOT_RUN")
         self.assertIn("adb", results[0]["reason"])
 
     def test_ios_on_windows_reports_platform_requirement(self):
-        with patch.object(appium.shutil, "which", return_value="appium.exe"):
-            with patch.object(appium, "_installed_drivers", return_value={"xcuitest"}):
-                with patch.object(appium.sys, "platform", "win32"):
-                    ok, reason = appium.capability("iOS", self.url)
+        with patch.object(appium.shutil, "which", return_value="appium.exe"), \
+                patch.object(appium, "_installed_drivers", return_value={"xcuitest"}), \
+                patch.object(appium.sys, "platform", "win32"):
+            ok, reason = appium.capability("iOS", self.url)
         self.assertFalse(ok)
         self.assertIn("macOS + Xcode", reason)
 

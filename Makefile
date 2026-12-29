@@ -10,7 +10,7 @@ help:
 	@echo "make secure  : scan the intentionally insecure demo service"
 	@echo "make eval    : self-check (docs / prompts / casegen / skills)"
 	@echo "make status  : one-screen project status"
-	@echo "make lint    : ruff if available"
+	@echo "make lint    : ruff check src tests"
 	@echo "make build   : wheel + sdist"
 	@echo "make docker  : build the image"
 	@echo "make clean   : remove local state and build artifacts"
@@ -42,7 +42,7 @@ status:
 	ott status
 
 lint:
-	-python -m ruff check src tests
+	python -m ruff check src tests
 
 build:
 	python -m pip install build

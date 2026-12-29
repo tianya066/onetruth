@@ -14,12 +14,11 @@ never implies full coverage.
 
 from __future__ import annotations
 
-import fnmatch
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .insight.predict import load_history, predict
+from .insight.predict import predict
 from .store import read_json
 
 STOP_TOKENS = {"src", "lib", "app", "test", "tests", "index", "main", "utils", "common", "__init__"}

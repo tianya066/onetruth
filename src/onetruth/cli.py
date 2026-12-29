@@ -12,37 +12,37 @@ import sys
 from . import __version__
 from . import doctor as doctor_mod
 from .cli_commands import (
-    cmd_init,
-    cmd_ingest,
-    cmd_casegen,
-    cmd_run,
-    cmd_report,
-    cmd_trace,
-    cmd_do,
-    cmd_secure,
-    cmd_status,
-    cmd_eval,
-    cmd_caps,
-    cmd_locator,
-    cmd_run_web,
-    cmd_run_h5,
-    cmd_mp,
-    cmd_perf,
-    cmd_db,
     cmd_a11y,
     cmd_app,
-    cmd_run_unified,
-    cmd_predict,
-    cmd_logs,
-    cmd_data,
-    cmd_review,
-    cmd_regress,
-    cmd_skillopt,
-    cmd_site,
-    cmd_compile,
+    cmd_caps,
+    cmd_casegen,
     cmd_chain,
-    cmd_serve,
+    cmd_compile,
+    cmd_data,
+    cmd_db,
     cmd_diff,
+    cmd_do,
+    cmd_eval,
+    cmd_ingest,
+    cmd_init,
+    cmd_locator,
+    cmd_logs,
+    cmd_mp,
+    cmd_perf,
+    cmd_predict,
+    cmd_regress,
+    cmd_report,
+    cmd_review,
+    cmd_run,
+    cmd_run_h5,
+    cmd_run_unified,
+    cmd_run_web,
+    cmd_secure,
+    cmd_serve,
+    cmd_site,
+    cmd_skillopt,
+    cmd_status,
+    cmd_trace,
 )
 
 
@@ -288,8 +288,8 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             try:
                 stream.reconfigure(encoding="utf-8", errors="replace")
-            except Exception:
-                pass
+            except (AttributeError, OSError, ValueError):
+                pass  # 终端不支持 reconfigure 时保持默认编码，不阻断 CLI
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

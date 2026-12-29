@@ -9,15 +9,16 @@ description = "ONE TRUTH - an auditable, project-agnostic test platform and test
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "ONE TRUTH contributors" }]
+authors = [{ name = "tianya066" }]
 keywords = ["testing", "qa", "audit", "evidence", "agent", "mcp", "openapi"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Software Development :: Testing",
 ]
 
@@ -42,3 +43,11 @@ onetruth = ["prompts/*.md", "prompts/*.json", "evals/*/*.jsonl"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.coverage.run]
+source = ["onetruth"]
+branch = true
+
+[tool.coverage.report]
+show_missing = false
+skip_covered = true

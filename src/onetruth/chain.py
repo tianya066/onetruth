@@ -96,7 +96,7 @@ def validate(chain: list[dict], known: set[str] | None = None) -> None:
                     f"第 {index} 步引用了尚未捕获的变量 {name}；"
                     "捕获必须在更早的步骤里用 save 声明"
                 )
-        for name in (step.get("save") or {}).keys():
+        for name in (step.get("save") or {}):
             declared.add(name)
 
 

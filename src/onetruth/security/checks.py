@@ -7,7 +7,6 @@ severity, the evidence that produced them, and a concrete remediation.
 
 from __future__ import annotations
 
-import json
 import ssl
 import time
 import urllib.error
@@ -15,7 +14,6 @@ import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass, field
-from urllib.parse import urlparse
 
 SEVERITIES = ("critical", "high", "medium", "low", "info")
 

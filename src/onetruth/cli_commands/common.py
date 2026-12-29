@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 
-
 def _env(args) -> dict:
     env = dict(os.environ)
     for key in args.env or []:
@@ -36,8 +35,8 @@ def _open(path: Path) -> None:
             os.system(f'open "{path}"')
         else:
             os.system(f'xdg-open "{path}"')
-    except Exception:
-        pass
+    except OSError:
+        pass  # 打开浏览器/文件失败不影响报告本身已生成
 
 def _open_url(url: str) -> None:
     try:
@@ -47,5 +46,5 @@ def _open_url(url: str) -> None:
             os.system(f'open "{url}"')
         else:
             os.system(f'xdg-open "{url}"')
-    except Exception:
-        pass
+    except OSError:
+        pass  # 打开浏览器/文件失败不影响报告本身已生成

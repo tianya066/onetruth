@@ -35,6 +35,7 @@
 </p>
 
 > 终端录制（真实运行输出）：[docs/assets/demo.cast](docs/assets/demo.cast)，可用 `asciinema play docs/assets/demo.cast` 回放。
+> 完整案例解读：[docs/CASE_STUDY.md](docs/CASE_STUDY.md)——七态判定如何拦下「假通过」。
 
 ### 能力成熟度
 
@@ -373,9 +374,12 @@ export ONETRUTH_LLM_MODEL=gpt-4o-mini
 
 在线文档站：`ott site` 本地生成，或访问 GitHub Pages（开启后自动部署）。
 
+CI 包含 ruff lint（`ruff check src tests`）、单元测试与覆盖率报告（输出在 Actions 的 job summary）、真实 Postgres 集成测试和 Docker 构建。
+
 | 文档 | 内容 |
 |---|---|
 | [docs/INDEX.md](docs/INDEX.md) | 文档站首页 |
+| [docs/CASE_STUDY.md](docs/CASE_STUDY.md) | 使用案例：内置 demo 如何被七态判定拦下假通过 |
 | [docs/PRD.md](docs/PRD.md) | 产品定义、范围、验收标准 |
 | [docs/ADR.md](docs/ADR.md) | 关键设计决策与备选方案 |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 数据模型与不变式 |

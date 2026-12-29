@@ -12,9 +12,7 @@ falls back to the file store rather than pretending.
 
 from __future__ import annotations
 
-import hashlib
 import json
-import os
 import secrets
 import time
 from dataclasses import dataclass
@@ -179,7 +177,7 @@ def make_store(root: Path, dsn: str | None) -> tuple[object, str]:
     if dsn and dsn.startswith(("postgres://", "postgresql://")):
         try:
             return PostgresStore(dsn), "postgres"
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 单个请求任意异常返回 500，不拖垮服务
             return FileStore(root), f"postgres 不可用（{exc}），已回退文件存储"
     return FileStore(root), "file"
 

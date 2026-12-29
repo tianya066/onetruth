@@ -53,7 +53,7 @@ class LLMConfig:
     max_calls: int = 20
 
     @classmethod
-    def from_env(cls) -> "LLMConfig":
+    def from_env(cls) -> LLMConfig:
         base = (
             os.environ.get("ONETRUTH_LLM_BASE_URL")
             or os.environ.get("OPENAI_BASE_URL")

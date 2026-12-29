@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import sys
-from pathlib import Path
 
 from ..store import project_root
 
@@ -83,10 +82,10 @@ def cmd_eval(args) -> int:
         ))
     else:
         print("ONE TRUTH · 自检")
-        print("")
+        print()
         for r in results:
             print(f"  {'OK ' if r.ok else 'FAIL'} {r.name}: {r.detail}")
-        print("")
+        print()
         print(f"结论：{len(results) - len(failed)}/{len(results)} 通过")
     return 0 if not failed else 3
 
@@ -144,7 +143,7 @@ def cmd_locator(args) -> int:
         return 0 if failed == 0 else 1
 
     print("Locator 降级链验证（离线 DOM，无需浏览器）")
-    print("")
+    print()
     print("| 用例 | 命中级别 | 降级 | 跳过 | 预期 | 结果 |")
     print("|---|---|---|---|---|---|")
     for row in rows:
@@ -154,7 +153,7 @@ def cmd_locator(args) -> int:
             f"| {row['id']} | {level} | {'是' if row['degraded'] else '否'} | "
             f"{skipped} | {row['expected']} | {'OK' if row['ok'] else 'FAIL'} |"
         )
-    print("")
+    print()
     print(f"结论：{len(rows) - failed}/{len(rows)} 通过")
     if failed:
         for row in rows:

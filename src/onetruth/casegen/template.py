@@ -83,5 +83,5 @@ def _steps(endpoint: dict | None, kind: str) -> list[str]:
         label = f"{endpoint['method']} {endpoint['path']}"
         if kind == "exception":
             return [f"构造缺失必填参数的请求：{label}", "发送请求", "读取响应与副作用"]
-        return [f"准备前置数据", f"调用 {label}", "回读结果"]
+        return ["准备前置数据", f"调用 {label}", "回读结果"]
     return ["准备测试数据", "执行操作", "观察结果并取证"]

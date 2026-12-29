@@ -220,7 +220,8 @@ def call(tool_id: str, args: dict, project: Path | None = None,
 
     try:
         completed = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=timeout,
+            cmd,
+            check=False, capture_output=True, text=True, timeout=timeout,
             encoding="utf-8", errors="replace",
         )
     except subprocess.TimeoutExpired:

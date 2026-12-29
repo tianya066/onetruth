@@ -88,7 +88,7 @@ class DBAdapter:
         results: list[dict] = []
         try:
             conn = self._connect()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 数据库驱动异常种类不可枚举，统一转为 BLOCKED/FAIL 结果
             return [self._result(case, "BLOCKED", f"无法连接：{exc}") for case in cases]
 
         try:
@@ -114,7 +114,7 @@ class DBAdapter:
                 cursor = conn.execute(sql)
                 columns = [c[0] for c in cursor.description or []]
                 rows = cursor.fetchmany(MAX_ROWS)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - 数据库驱动异常种类不可枚举，统一转为 BLOCKED/FAIL 结果
                 return self._result(case, "FAIL", f"第 {idx} 条 SQL 执行失败：{exc}", evidence)
 
             record = {
