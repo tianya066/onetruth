@@ -19,7 +19,8 @@ from .ingest import docs as docs_mod
 from .ingest import openapi as openapi_mod
 from .llm import LLM
 from .report import write_report
-from .runner import latest_run, run as run_cases
+from .runner import latest_run
+from .runner import run as run_cases
 from .store import find_project, read_json, write_json
 from .trace import check as trace_check
 from .trace import load_cases
@@ -173,7 +174,7 @@ def _tool_run(args: dict) -> str:
 def _tool_triage(_args: dict) -> str:
     root = _root()
     agent = Agent(root, llm=LLM())
-    ok, text, _ = agent._triage()  # noqa: SLF001 - intentional reuse of the journaled path
+    ok, text, _ = agent._triage()
     if not ok:
         raise RuntimeError(text)
     return text
@@ -390,7 +391,7 @@ def handle(request: dict) -> dict | None:
             return _error(rid, -32601, f"unknown tool: {name}")
         try:
             text = handler(params.get("arguments") or {})
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 单个请求失败返回错误帧，不拖垮 MCP 服务
             print(traceback.format_exc(), file=sys.stderr)
             return {
                 "jsonrpc": "2.0",
@@ -412,7 +413,7 @@ def handle(request: dict) -> dict | None:
         uri = (request.get("params") or {}).get("uri")
         try:
             contents = _read_resource(uri)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 单个请求失败返回错误帧，不拖垮 MCP 服务
             return _error(rid, -32002, str(exc))
         return {"jsonrpc": "2.0", "id": rid, "result": {"contents": [contents]}}
     if method == "prompts/list":
@@ -425,7 +426,7 @@ def handle(request: dict) -> dict | None:
                 "id": rid,
                 "result": _prompt_text(params.get("name"), params.get("arguments") or {}),
             }
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 单个请求失败返回错误帧，不拖垮 MCP 服务
             return _error(rid, -32602, str(exc))
     return _error(rid, -32601, f"unknown method: {method}")
 

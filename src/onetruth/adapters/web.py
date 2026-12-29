@@ -7,13 +7,13 @@ runnable on a machine without browsers.
 
 from __future__ import annotations
 
-import os
-import sys
 import hashlib
+import os
 import re
+import sys
 from pathlib import Path
 
-from ..locators import Locator, resolve
+from ..locators import Locator
 
 INSTALL = "pip install playwright && playwright install --with-deps chromium"
 
@@ -132,14 +132,14 @@ class WebAdapter:
                                 try:
                                     page.screenshot(path=str(screenshot_path), full_page=True)
                                     screenshot = _file_evidence(screenshot_path, "screenshot")
-                                except Exception as exc:  # noqa: BLE001
+                                except Exception as exc:  # noqa: BLE001 - 浏览器任意失败都降级为结果，不崩溃
                                     browser_evidence["screenshot_error"] = _safe_text(str(exc))
 
                             if trace_path and capture_trace:
                                 try:
                                     context.tracing.stop(path=str(trace_path))
                                     trace = _file_evidence(trace_path, "playwright-trace")
-                                except Exception as exc:  # noqa: BLE001
+                                except Exception as exc:  # noqa: BLE001 - 浏览器任意失败都降级为结果，不崩溃
                                     trace = {"kind": "playwright-trace",
                                              "error": _safe_text(str(exc))}
                             else:
@@ -155,10 +155,9 @@ class WebAdapter:
                                     result["reason"] = "UI 断言结束，但截图证据未能采集"
                             if trace:
                                 result["evidence"].append(trace)
-                                if trace.get("error"):
-                                    if result["verdict"] == "PASS":
-                                        result["verdict"] = "BLOCKED"
-                                        result["reason"] = "UI 断言结束，但已请求的 Playwright Trace 未能采集"
+                                if trace.get("error") and result["verdict"] == "PASS":
+                                    result["verdict"] = "BLOCKED"
+                                    result["reason"] = "UI 断言结束，但已请求的 Playwright Trace 未能采集"
                             if any(browser_evidence.values()):
                                 result["evidence"].append({"kind": "browser-events",
                                                            **browser_evidence})
@@ -167,7 +166,7 @@ class WebAdapter:
                             context.close()
                 finally:
                     browser.close()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 浏览器任意失败都降级为结果，不崩溃
             return [_not_run(case, f"Playwright 初始化失败：{exc}") for case in cases]
         return results
 
@@ -334,5 +333,5 @@ def _capture_snapshot(page, evidence_dir: Path, target: str,
     try:
         page.screenshot(path=str(path), full_page=True)
         return _file_evidence(path, "screenshot")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - 浏览器任意失败都降级为结果，不崩溃
         return {"kind": "screenshot", "error": _safe_text(str(exc))}

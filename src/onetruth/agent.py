@@ -17,7 +17,8 @@ from .demo import DEMO_CASES
 from .ingest import docs as docs_mod
 from .ingest import openapi as openapi_mod
 from .llm import LLM
-from .runner import latest_run, run as run_cases
+from .runner import latest_run
+from .runner import run as run_cases
 from .store import ensure_dir, meta_dir, read_json, write_json
 from .trace import check as trace_check
 from .trace import load_cases
@@ -229,7 +230,7 @@ class Agent:
             return False, f"未知动作 {action}", None
         except SystemExit as exc:
             return False, f"动作失败：{exc}", None
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 单步失败记录原因并继续，不中断整个 agent 流程
             return False, f"动作异常：{type(exc).__name__}: {exc}", None
 
     def _ingest(self, path: str | None):
@@ -264,8 +265,8 @@ class Agent:
         write_json(self.meta / "cases" / "cases.json", {"cases": draft["cases"]})
         return (
             True,
-            f"生成并通过评审入库 {len(draft['cases'])} 条（depth={depth}），"
-            f"待确认项 {len(draft['open_questions'])} 个",
+            (f"生成并通过评审入库 {len(draft['cases'])} 条（depth={depth}），"
+            f"待确认项 {len(draft['open_questions'])} 个"),
             None,
         )
 
@@ -322,8 +323,8 @@ class Agent:
                 top = out["candidates"][0]
                 return (
                     True,
-                    f"归因 {len(out['candidates'])} 条候选；最高：{top.get('class')} / "
-                    f"{top.get('cause')}（confidence {top.get('confidence')}）→ {path.name}",
+                    (f"归因 {len(out['candidates'])} 条候选；最高：{top.get('class')} / "
+                    f"{top.get('cause')}（confidence {top.get('confidence')}）→ {path.name}"),
                     None,
                 )
 

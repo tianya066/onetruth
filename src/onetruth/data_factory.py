@@ -11,11 +11,10 @@ cases, but they are marked as suggestions and never silently added to fixtures.
 
 from __future__ import annotations
 
-import json
 import random
 import string
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 RESERVED_DOMAINS = ("example.com", "example.org", "example.net")
@@ -31,7 +30,7 @@ class FieldSpec:
     required: bool = True
 
     @classmethod
-    def from_dict(cls, data: dict) -> "FieldSpec":
+    def from_dict(cls, data: dict) -> FieldSpec:
         return cls(
             name=data.get("name", "field"),
             type=data.get("type", "string"),

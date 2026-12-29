@@ -14,9 +14,9 @@ from ..trace import load_cases
 
 
 def cmd_predict(args) -> int:
-    from ..insight.predict import load_history, predict, render as render_predict
+    from ..insight.predict import load_history, predict
+    from ..insight.predict import render as render_predict
     from ..store import find_project
-    from ..trace import load_cases
 
     root = find_project()
     if root is None:
@@ -35,7 +35,8 @@ def cmd_predict(args) -> int:
     return 0
 
 def cmd_logs(args) -> int:
-    from ..insight.logs import analyse_file, render as render_logs
+    from ..insight.logs import analyse_file
+    from ..insight.logs import render as render_logs
 
     path = Path(args.file)
     if not path.is_file():
@@ -53,7 +54,8 @@ def cmd_logs(args) -> int:
     return 0
 
 def cmd_data(args) -> int:
-    from ..data_factory import FieldSpec, generate, render as render_data
+    from ..data_factory import FieldSpec, generate
+    from ..data_factory import render as render_data
 
     if args.spec:
         spec_path = Path(args.spec)
@@ -82,8 +84,8 @@ def cmd_data(args) -> int:
     return 0
 
 def cmd_review(args) -> int:
-    from ..review import render as render_review
     from ..review import enrich_with_ai, review_file
+    from ..review import render as render_review
 
     path = Path(args.file)
     if not path.is_file():
@@ -109,7 +111,6 @@ def cmd_regress(args) -> int:
     from ..regression import load_cases as load_regression_cases
     from ..regression import recommend
     from ..regression import render as render_regress
-
     from ..store import find_project
 
     root = find_project()
@@ -134,7 +135,8 @@ def cmd_regress(args) -> int:
 
 def cmd_skillopt(args) -> int:
     from ..llm import LLM
-    from ..skillopt import optimize, render as render_skillopt
+    from ..skillopt import optimize
+    from ..skillopt import render as render_skillopt
 
     llm = None if args.no_ai else LLM()
     report = optimize(args.name, llm=llm, apply=args.apply)

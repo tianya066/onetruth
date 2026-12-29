@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
-import time
 import os
+import time
 from pathlib import Path
 
-from . import report as report_mod
+from .adapters import perf as perf_adapter
 from .adapters.db import DBAdapter
 from .adapters.h5 import H5Adapter
 from .adapters.miniprogram import MiniprogramAdapter
-from .adapters import perf as perf_adapter
 from .adapters.web import WebAdapter
 from .runner import execute as execute_http
 from .store import ensure_dir, meta_dir, new_run_id, write_json
-from .unified import TARGETS, compile_case, load, plan, summary as plan_summary
+from .unified import TARGETS, plan
+from .unified import summary as plan_summary
 
 
 def _not_run(case_id: str, title: str, target: str, reason: str) -> dict:

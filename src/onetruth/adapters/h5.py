@@ -73,7 +73,7 @@ class H5Adapter(WebAdapter):
             with sync_playwright() as p:
                 try:
                     browser = p.chromium.launch()
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001 - 浏览器任意失败都降级为结果，不崩溃
                     return [_not_run(case, f"浏览器启动失败：{exc}") for case in cases]
                 try:
                     for case in cases:
@@ -115,7 +115,7 @@ class H5Adapter(WebAdapter):
                                 try:
                                     page.screenshot(path=str(shot_path), full_page=True)
                                     result["evidence"].append(_file_evidence(shot_path, "screenshot"))
-                                except Exception as exc:  # noqa: BLE001
+                                except Exception as exc:  # noqa: BLE001 - 浏览器任意失败都降级为结果，不崩溃
                                     browser_evidence["screenshot_error"] = _safe_text(str(exc))
                                     result["evidence"].append({"kind": "screenshot",
                                                                "error": browser_evidence["screenshot_error"]})
@@ -126,7 +126,7 @@ class H5Adapter(WebAdapter):
                                 try:
                                     case_context.tracing.stop(path=str(case_trace))
                                     result["evidence"].append(_file_evidence(case_trace, "playwright-trace"))
-                                except Exception as exc:  # noqa: BLE001
+                                except Exception as exc:  # noqa: BLE001 - 浏览器任意失败都降级为结果，不崩溃
                                     browser_evidence["trace_error"] = _safe_text(str(exc))
                                     result["evidence"].append({"kind": "playwright-trace",
                                                                "error": browser_evidence["trace_error"]})
@@ -142,7 +142,7 @@ class H5Adapter(WebAdapter):
                             case_context.close()
                 finally:
                     browser.close()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 浏览器任意失败都降级为结果，不崩溃
             return [_not_run(case, f"Playwright 初始化失败：{exc}") for case in cases]
         return results
 

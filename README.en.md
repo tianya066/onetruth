@@ -35,6 +35,7 @@
 </p>
 
 > Terminal recording (real run output): [docs/assets/demo.cast](docs/assets/demo.cast) — replay with `asciinema play docs/assets/demo.cast`.
+> Full case study (Chinese): [docs/CASE_STUDY.md](docs/CASE_STUDY.md) — how seven-state verdicts catch a fake pass.
 
 ### Capability maturity
 
@@ -332,10 +333,13 @@ Missing tools? `ott doctor` prints the install command for **your platform** (wi
 
 ## Documentation
 
+CI runs ruff lint (`ruff check src tests`), unit tests with a coverage report (in the Actions job summary), real-Postgres integration tests, and a Docker build.
+
 Online: <https://tianya066.github.io/onetruth/> (or `ott site --out site --open` locally).
 
 | Document | Contents |
 |---|---|
+| [docs/CASE_STUDY.md](docs/CASE_STUDY.md) | Case study: built-in demo vs fake passes (Chinese) |
 | [docs/PRD.md](docs/PRD.md) | Product definition, scope, acceptance |
 | [docs/ADR.md](docs/ADR.md) | Key design decisions and alternatives |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Data model and invariants |

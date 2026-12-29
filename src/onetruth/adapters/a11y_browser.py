@@ -15,9 +15,8 @@ above and says so explicitly.
 
 from __future__ import annotations
 
-import json
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 SEVERITY_ORDER = ("high", "medium", "low")
@@ -219,7 +218,7 @@ def audit(url: str, *, wait_ms: int = 500) -> dict:
                             remediation=violation.get("helpUrl") or "",
                             source="axe",
                         ))
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001 - 浏览器/Playwright 任意失败都降级为结果，不崩溃
                     axe_error = f"{type(exc).__name__}: {exc}"
         finally:
             browser.close()

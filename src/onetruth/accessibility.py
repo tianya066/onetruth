@@ -9,6 +9,7 @@ They are NOT a replacement for axe-core in a real browser; that runs in v0.6.
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass, field
 
 SEVERITIES = ("high", "medium", "low")
@@ -116,7 +117,7 @@ def check(dom) -> list[Issue]:
     for node in dom.nodes:
         if node.tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
             levels.append(int(node.tag[1]))
-    for prev, cur in zip(levels, levels[1:]):
+    for prev, cur in itertools.pairwise(levels):
         if cur > prev + 1:
             issues.append(Issue(
                 "A11Y-HEAD-01",

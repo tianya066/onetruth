@@ -35,8 +35,8 @@ VOID_TAGS = {"br", "img", "input", "hr", "meta", "link", "source", "area", "base
 class Node:
     tag: str
     attrs: dict = field(default_factory=dict)
-    children: list["Node"] = field(default_factory=list)
-    parent: "Node | None" = None
+    children: list[Node] = field(default_factory=list)
+    parent: Node | None = None
     own_text: str = ""
 
     @property
@@ -107,7 +107,7 @@ class Dom:
         self.nodes = list(self.root.walk())
 
     @classmethod
-    def from_file(cls, path) -> "Dom":
+    def from_file(cls, path) -> Dom:
         from pathlib import Path
 
         return cls(Path(path).read_text(encoding="utf-8", errors="replace"))
@@ -182,7 +182,7 @@ class Dom:
 
     def _parse_css(self, selector: str):
         selector = selector.strip()
-        if not selector or selector.startswith("//") or selector.startswith("(//"):
+        if not selector or selector.startswith(("//", "(//")):
             return None  # XPath is out of scope for the offline DOM
         tag = None
         ident = None

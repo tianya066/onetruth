@@ -30,7 +30,7 @@ class Locator:
     write: bool = False
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Locator":
+    def from_dict(cls, data: dict) -> Locator:
         return cls(
             testid=data.get("testid"),
             role=data.get("role"),

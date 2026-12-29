@@ -28,12 +28,12 @@ class Capability:
 
 
 def capabilities() -> list[Capability]:
+    from .appium import capability as app_capability
     from .db import DBAdapter
     from .h5 import H5Adapter
     from .miniprogram import MiniprogramAdapter
     from .perf import available as perf_available
     from .web import WebAdapter
-    from .appium import capability as app_capability
 
     caps = [
         Capability("api", "HTTP 接口", True, "标准库 httpx 等价实现", ""),

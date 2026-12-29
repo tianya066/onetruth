@@ -12,10 +12,7 @@ import sys
 from pathlib import Path
 
 from .. import report as report_mod
-from ..demo import DEMO_CASES, DEMO_OPENAPI, DEMO_REQUIREMENT
-from ..runner import latest_run, run as run_cases
 from ..store import read_json
-
 from .common import _open
 
 
@@ -39,7 +36,7 @@ def cmd_run_web(args) -> int:
     with WebDemoServer() as server:
         if not available:
             print(f"Web 适配器不可用：{reason}")
-            print("")
+            print()
             print("这些用例将记为 NOT_RUN（不是失败）。离线定位链可用：ott locator --demo")
             return 0
         results = WebAdapter().run_cases(cases, server.base_url)
@@ -57,7 +54,7 @@ def cmd_run_web(args) -> int:
     for r in results:
         counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
         print(f"  [{r['verdict']}] {r['case_id']} {r['title']} — {r['reason']}")
-    print("")
+    print()
     print("汇总：" + "，".join(f"{k}={v}" for k, v in counts.items()))
     return 0 if counts.get("FAIL", 0) == 0 else 1
 
@@ -96,7 +93,7 @@ def cmd_run_h5(args) -> int:
     for r in results:
         counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
         print(f"  [{r['verdict']}] {r['case_id']} {r['title']} — {r['reason']}")
-    print("")
+    print()
     print(f"设备：{args.device}（{H5Adapter(args.device).profile['viewport']}）")
     print("汇总：" + "，".join(f"{k}={v}" for k, v in counts.items()))
     return 0 if counts.get("FAIL", 0) == 0 else 1
@@ -127,13 +124,13 @@ def cmd_mp(args) -> int:
         return 0 if available else 3
 
     print("微信小程序运行前置检查（wechatide Skills）")
-    print("")
+    print()
     print(f"  wechatide：{st.cli or '未找到'}")
     print(f"  skill：{skill_desc}")
     print(f"  登录态：{('已登录' if st.logged_in else '未登录') if st.logged_in is not None else '未知'}")
     if st.pending:
         print(f"  待处理任务：{st.pending}")
-    print("")
+    print()
     if available:
         print("结论：前置齐备，可执行小程序用例")
         return 0
@@ -175,7 +172,7 @@ def cmd_perf(args) -> int:
     else:
         for r in results:
             print(f"  [{r['verdict']}] {r['case_id']} {r['title']} — {r['reason']}")
-        print("")
+        print()
         print("汇总：" + "，".join(f"{k}={v}" for k, v in counts.items()))
 
     if args.expect_fail:
@@ -219,7 +216,7 @@ def cmd_db(args) -> int:
         print(banner)
         for r in results:
             print(f"  [{r['verdict']}] {r['case_id']} {r['title']} — {r['reason']}")
-        print("")
+        print()
         print("汇总：" + "，".join(f"{k}={v}" for k, v in counts.items()))
 
     if args.expect_fail:
@@ -263,9 +260,9 @@ def cmd_a11y(args) -> int:
         ))
     else:
         print(f"检查对象：{label}")
-        print("")
+        print()
         print(accessibility.render(issues))
-        print("")
+        print()
         print("说明：这是静态检查，不含真实浏览器下的 axe-core 规则（v0.6）。")
     if args.strict:
         high = [i for i in issues if i.severity == "high"]
@@ -314,7 +311,7 @@ def cmd_app(args) -> int:
         return 0 if failures == 0 else 1
 
     print("APP 用例静态校验（不启动模拟器、不连接 Appium）")
-    print("")
+    print()
     if not rows:
         print("没有 APP 端用例。")
     else:
@@ -324,12 +321,12 @@ def cmd_app(args) -> int:
             issues = "；".join(row["problems"]) if row["problems"] else "—"
             print(f"| `{row['case_id']}` | {row['target']} | "
                   f"{'OK' if row['ok'] else '**FAIL**'} | {issues} |")
-    print("")
+    print()
     print("环境就绪度（只读探测，不会启动任何程序）：")
     print(f"  adb：{env['adb'] or '未找到（可设 ONETRUTH_ADB_PATH）'}")
     print(f"  Appium CLI：{env['appium'] or '未安装'}")
     print(f"  Appium Server：{'可连接' if env['appium_server'] else '未运行'}")
-    print("")
+    print()
     if failures:
         print(f"结论：{failures} 个投影未通过静态校验")
         return 1
@@ -337,8 +334,7 @@ def cmd_app(args) -> int:
     return 0
 
 def cmd_run_unified(args) -> int:
-    from .. import unified
-    from .. import unified_runner
+    from .. import unified, unified_runner
     from ..store import find_project
 
     root = find_project()

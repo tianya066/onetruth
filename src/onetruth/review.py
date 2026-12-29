@@ -34,7 +34,7 @@ RISKY_CODE = (
      "eval 执行动态代码", "改用显式解析或白名单分发"),
     ("CODE-EXEC-01", re.compile(r"\bexec\s*\("), "high",
      "exec 执行动态代码", "同上"),
-    ("CODE-EXCEPT-01", re.compile(r"except\s*:\s*$", re.M), "medium",
+    ("CODE-EXCEPT-01", re.compile(r"except\s*:\s*$", re.MULTILINE), "medium",
      "裸 except", "捕获具体异常类型"),
     ("CODE-SWALLOW-01", re.compile(r"except\s+Exception\s*:\s*\n\s*pass"), "medium",
      "吞掉所有异常", "至少记录日志或重新抛出"),
@@ -44,7 +44,7 @@ RISKY_CODE = (
      "shell=True 命令注入风险", "传列表参数并校验输入"),
     ("CODE-TLS-01", re.compile(r"verify\s*=\s*False"), "high",
      "关闭 TLS 校验", "保持校验，或固定自签证书"),
-    ("CODE-TODO-01", re.compile(r"todo|fixme|hack", re.I), "low",
+    ("CODE-TODO-01", re.compile(r"todo|fixme|hack", re.IGNORECASE), "low",
      "遗留标记", "登记为 issue 或立即处理"),
 )
 

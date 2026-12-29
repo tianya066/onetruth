@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from ..store import ensure_dir, meta_dir, new_run_id, write_json
-from .checks import SEVERITIES, Finding, run_checks
+from .checks import SEVERITIES, run_checks
 from .scope import Scope, require
 
 SEVERITY_ZH = {

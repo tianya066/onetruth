@@ -13,13 +13,14 @@ from pathlib import Path
 from .. import report as report_mod
 from ..casegen import template
 from ..demo import DEMO_CASES, DEMO_OPENAPI, DEMO_REQUIREMENT
-from ..ingest import docs, openapi as openapi_mod
-from ..runner import latest_run, run as run_cases
+from ..ingest import docs
+from ..ingest import openapi as openapi_mod
+from ..runner import latest_run
+from ..runner import run as run_cases
 from ..store import ensure_dir, init_project, meta_dir, project_root, read_json, write_json
 from ..trace import check as trace_check
 from ..trace import load_cases
-
-from .common import _env, _summary_line, _open
+from .common import _env, _open, _summary_line
 
 
 def cmd_init(args) -> int:
@@ -46,7 +47,7 @@ def cmd_init(args) -> int:
         ".onetruth/cases/cases.json",
     ):
         print(f"  + {rel}")
-    print("")
+    print()
     print("下一步：ott run --demo")
     return 0
 
@@ -167,7 +168,7 @@ def cmd_report(args) -> int:
     md = report_mod.write_report(root, summary)
     print(f"报告：{md}")
     if args.print:
-        print("")
+        print()
         print(md.read_text(encoding="utf-8"))
     return 0
 
@@ -215,7 +216,7 @@ def cmd_do(args) -> int:
         return 0 if run.finished else 1
 
     print(f"目标：{run.goal}")
-    print("")
+    print()
     for step in run.steps:
         mark = "OK " if step.ok else "ERR"
         src = "AI " if step.source == "ai" else "规则"
@@ -223,12 +224,12 @@ def cmd_do(args) -> int:
         if step.thought:
             print(f"    理由：{step.thought}")
         print(f"    结果：{step.result}")
-    print("")
+    print()
     print(f"结论：{run.summary}")
     if run.next_hint:
         print(f"下一步：{run.next_hint}")
     if not llm.available():
-        print("")
+        print()
         print(f"（{llm.disabled_reason()}）")
     elif llm.usage.calls:
         print(f"（模型调用 {llm.usage.calls} 次，tokens {llm.usage.total_tokens}）")

@@ -14,12 +14,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-try:
-    from .runner import latest_run
-    from .store import meta_dir
-except ImportError:  # pragma: no cover
-    from onetruth.runner import latest_run
-    from onetruth.store import meta_dir
+from onetruth.store import meta_dir
 
 WEIGHTS = {
     "fail_rate": 45,

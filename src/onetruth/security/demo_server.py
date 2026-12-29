@@ -6,7 +6,6 @@ deliberate; nothing in this file should ever be copied into a real service.
 
 from __future__ import annotations
 
-import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
